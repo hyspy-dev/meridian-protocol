@@ -14,9 +14,9 @@ import meridian.protocol.io.VarInt;
 public class ProtocolEmote {
     public static final int NULLABLE_BIT_FIELD_SIZE = 1;
     public static final int FIXED_BLOCK_SIZE = 2;
-    public static final int VARIABLE_FIELD_COUNT = 4;
-    public static final int VARIABLE_BLOCK_START = 18;
-    public static final int MAX_SIZE = 65536038;
+    public static final int VARIABLE_FIELD_COUNT = 5;
+    public static final int VARIABLE_BLOCK_START = 22;
+    public static final int MAX_SIZE = 1677721600;
 
     @Nullable public String id;
     @Nullable public String name;
@@ -24,17 +24,19 @@ public class ProtocolEmote {
     @Nullable public String icon;
     public boolean isLooping;
     public boolean hideItemInHand;
+    @Nullable public EmoteItemAttachment[] itemAttachments;
 
     public ProtocolEmote() {
     }
 
-    public ProtocolEmote(@Nullable String id, @Nullable String name, @Nullable String animation, @Nullable String icon, boolean isLooping, boolean hideItemInHand) {
+    public ProtocolEmote(@Nullable String id, @Nullable String name, @Nullable String animation, @Nullable String icon, boolean isLooping, boolean hideItemInHand, @Nullable EmoteItemAttachment[] itemAttachments) {
         this.id = id;
         this.name = name;
         this.animation = animation;
         this.icon = icon;
         this.isLooping = isLooping;
         this.hideItemInHand = hideItemInHand;
+        this.itemAttachments = itemAttachments;
     }
 
     public ProtocolEmote(@Nonnull ProtocolEmote other) {
@@ -44,6 +46,7 @@ public class ProtocolEmote {
         this.icon = other.icon;
         this.isLooping = other.isLooping;
         this.hideItemInHand = other.hideItemInHand;
+        this.itemAttachments = other.itemAttachments;
     }
 
     /**
@@ -52,7 +55,7 @@ public class ProtocolEmote {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("ProtocolEmote", offset, (int) mem.byteSize());
-        long needed = (long) offset + 18;
+        long needed = (long) offset + 22;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("ProtocolEmote", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -63,7 +66,7 @@ public class ProtocolEmote {
     
     @Nullable
     public static String getId(MemorySegment mem, int offset) {
-        return hasId(mem, offset) ? PacketIO.readVarString("Id", mem, offset + getValidatedOffset(mem, offset, 2, 18, "Id"), 4096000): null;
+        return hasId(mem, offset) ? PacketIO.readVarString("Id", mem, offset + getValidatedOffset(mem, offset, 2, 22, "Id"), 4096000): null;
     }
     
     @Nullable
@@ -73,7 +76,7 @@ public class ProtocolEmote {
     
     @Nullable
     public static String getName(MemorySegment mem, int offset) {
-        return hasName(mem, offset) ? PacketIO.readVarString("Name", mem, offset + getValidatedOffset(mem, offset, 6, 18, "Name"), 4096000): null;
+        return hasName(mem, offset) ? PacketIO.readVarString("Name", mem, offset + getValidatedOffset(mem, offset, 6, 22, "Name"), 4096000): null;
     }
     
     @Nullable
@@ -83,7 +86,7 @@ public class ProtocolEmote {
     
     @Nullable
     public static String getAnimation(MemorySegment mem, int offset) {
-        return hasAnimation(mem, offset) ? PacketIO.readVarString("Animation", mem, offset + getValidatedOffset(mem, offset, 10, 18, "Animation"), 4096000): null;
+        return hasAnimation(mem, offset) ? PacketIO.readVarString("Animation", mem, offset + getValidatedOffset(mem, offset, 10, 22, "Animation"), 4096000): null;
     }
     
     @Nullable
@@ -93,7 +96,7 @@ public class ProtocolEmote {
     
     @Nullable
     public static String getIcon(MemorySegment mem, int offset) {
-        return hasIcon(mem, offset) ? PacketIO.readVarString("Icon", mem, offset + getValidatedOffset(mem, offset, 14, 18, "Icon"), 4096000): null;
+        return hasIcon(mem, offset) ? PacketIO.readVarString("Icon", mem, offset + getValidatedOffset(mem, offset, 14, 22, "Icon"), 4096000): null;
     }
     
     public static boolean getIsLooping(MemorySegment mem) {
@@ -110,6 +113,31 @@ public class ProtocolEmote {
     
     public static boolean getHideItemInHand(MemorySegment mem, int offset) {
         return (mem.get(PacketIO.PROTO_BYTE, offset + 1) & 0x02) != 0;
+    }
+    
+    @Nullable
+    public static EmoteItemAttachment[] getItemAttachments(MemorySegment mem) {
+        return getItemAttachments(mem, 0);
+    }
+    
+    @Nullable
+    public static EmoteItemAttachment[] getItemAttachments(MemorySegment mem, int offset) {
+        if (!hasItemAttachments(mem, offset)) return null;
+        var walkCursor = new ReadCursor();
+        var off = offset + getValidatedOffset(mem, offset, 18, 22, "ItemAttachments");
+        var packed = VarInt.getWithLength(mem, off);
+        if (packed == -1L) throw ProtocolException.invalidVarInt("ItemAttachments");
+        var len = (int) packed;
+        if (len > 4096000) throw ProtocolException.arrayTooLong("ItemAttachments", len, 4096000);
+        var lenOffset = (int) (packed >>> 32);
+        if (off + lenOffset + (long) len * 9 > mem.byteSize()) throw ProtocolException.bufferTooSmall("ItemAttachments", (int) java.lang.Math.min(off + lenOffset + (long) len * 9, Integer.MAX_VALUE), (int) mem.byteSize());
+        off += lenOffset;
+        var data = new EmoteItemAttachment[len];
+        for (var i = 0; i < len; i++) {
+            data[i] = EmoteItemAttachment.toObject(mem, off, walkCursor);
+            off = walkCursor.position;
+        }
+        return data;
     }
     
     public static boolean hasId(MemorySegment mem, int offset) {
@@ -130,6 +158,11 @@ public class ProtocolEmote {
     public static boolean hasIcon(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x08) != 0;
+    }
+    
+    public static boolean hasItemAttachments(MemorySegment mem, int offset) {
+        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
+        return (b & 0x10) != 0;
     }
     
     private static int getValidatedOffset(MemorySegment buffer, int base, int slotPosition, int varBlockStart, String fieldName) {
@@ -165,8 +198,9 @@ public class ProtocolEmote {
     public static ProtocolEmote toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 18;
+        var varBase = offset + 22;
         var varPos = 0;
+        var walkCursor = cursor != null ? cursor : new ReadCursor();
         String v0 = null;
         if (hasId(mem, offset)) {
             requireSlot(mem, offset + 2, varPos, "Id");
@@ -210,13 +244,35 @@ public class ProtocolEmote {
         } else {
             requireSlot(mem, offset + 14, -1, "Icon");
         }
+        
+        EmoteItemAttachment[] v6 = null;
+        if (hasItemAttachments(mem, offset)) {
+            requireSlot(mem, offset + 18, varPos, "ItemAttachments");
+            var off = varBase + varPos;
+            var packed = VarInt.getWithLength(mem, off);
+            if (packed == -1L) throw ProtocolException.invalidVarInt("ItemAttachments");
+            var len = (int) packed;
+            if (len > 4096000) throw ProtocolException.arrayTooLong("ItemAttachments", len, 4096000);
+            var lenOffset = (int) (packed >>> 32);
+            if (off + lenOffset + (long) len * 9 > mem.byteSize()) throw ProtocolException.bufferTooSmall("ItemAttachments", (int) java.lang.Math.min(off + lenOffset + (long) len * 9, Integer.MAX_VALUE), (int) mem.byteSize());
+            off += lenOffset;
+            v6 = new EmoteItemAttachment[len];
+            for (var i = 0; i < len; i++) {
+                v6[i] = EmoteItemAttachment.toObject(mem, off, walkCursor);
+                off = walkCursor.position;
+            }
+            varPos = off - varBase;
+        } else {
+            requireSlot(mem, offset + 18, -1, "ItemAttachments");
+        }
         var result = new ProtocolEmote(
             v0,
             v1,
             v2,
             v3,
             (mem.get(PacketIO.PROTO_BYTE, offset + 1) & 0x01) != 0,
-            (mem.get(PacketIO.PROTO_BYTE, offset + 1) & 0x02) != 0
+            (mem.get(PacketIO.PROTO_BYTE, offset + 1) & 0x02) != 0,
+            v6
         );
         if (cursor != null) cursor.position = varBase + varPos;
         return result;
@@ -228,46 +284,65 @@ public class ProtocolEmote {
         if (this.name != null) nullBits |= 0x02;
         if (this.animation != null) nullBits |= 0x04;
         if (this.icon != null) nullBits |= 0x08;
+        if (this.itemAttachments != null) nullBits |= 0x10;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
         byte boolBits0_0 = 0;
         if (this.isLooping) boolBits0_0 |= 0x01;
         if (this.hideItemInHand) boolBits0_0 |= 0x02;
         mem.set(PacketIO.PROTO_BYTE, offset + 1 + 0, boolBits0_0);
-        var varOffset = offset + 18;
+        var varOffset = offset + 22;
         if (this.id != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 2, varOffset - offset - 18);
+            mem.set(PacketIO.PROTO_INT, offset + 2, varOffset - offset - 22);
             varOffset += PacketIO.writeVarString(mem, varOffset, this.id, 4096000);
         } else {
             mem.set(PacketIO.PROTO_INT, offset + 2, -1);
         }
         if (this.name != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 6, varOffset - offset - 18);
+            mem.set(PacketIO.PROTO_INT, offset + 6, varOffset - offset - 22);
             varOffset += PacketIO.writeVarString(mem, varOffset, this.name, 4096000);
         } else {
             mem.set(PacketIO.PROTO_INT, offset + 6, -1);
         }
         if (this.animation != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 10, varOffset - offset - 18);
+            mem.set(PacketIO.PROTO_INT, offset + 10, varOffset - offset - 22);
             varOffset += PacketIO.writeVarString(mem, varOffset, this.animation, 4096000);
         } else {
             mem.set(PacketIO.PROTO_INT, offset + 10, -1);
         }
         if (this.icon != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 14, varOffset - offset - 18);
+            mem.set(PacketIO.PROTO_INT, offset + 14, varOffset - offset - 22);
             varOffset += PacketIO.writeVarString(mem, varOffset, this.icon, 4096000);
         } else {
             mem.set(PacketIO.PROTO_INT, offset + 14, -1);
+        }
+        if (this.itemAttachments != null) {
+            mem.set(PacketIO.PROTO_INT, offset + 18, varOffset - offset - 22);
+            if (itemAttachments.length > 4096000) throw ProtocolException.arrayTooLong("ItemAttachments", itemAttachments.length, 4096000);
+            varOffset += VarInt.set(mem, varOffset, this.itemAttachments.length);
+            
+            var itemAttachmentsValueOffset = 0;
+            for (var i = 0; i < this.itemAttachments.length; i++) {
+                itemAttachmentsValueOffset += this.itemAttachments[i].serialize(mem, varOffset + itemAttachmentsValueOffset);
+            }
+            varOffset += itemAttachmentsValueOffset;
+        } else {
+            mem.set(PacketIO.PROTO_INT, offset + 18, -1);
         }
     
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 18;
+        int size = 22;
         if (id != null) size += PacketIO.stringSize(id);
     if (name != null) size += PacketIO.stringSize(name);
     if (animation != null) size += PacketIO.stringSize(animation);
     if (icon != null) size += PacketIO.stringSize(icon);
+    if (itemAttachments != null) {
+        int itemAttachmentsSize = 0;
+for (var elem : itemAttachments) itemAttachmentsSize += elem.computeSize();
+size += VarInt.size(itemAttachments.length) + itemAttachmentsSize;
+    }
 
         return size;
     }
@@ -280,6 +355,7 @@ public class ProtocolEmote {
         copy.icon = this.icon;
         copy.isLooping = this.isLooping;
         copy.hideItemInHand = this.hideItemInHand;
+        copy.itemAttachments = this.itemAttachments != null ? java.util.Arrays.stream(this.itemAttachments).map(e -> e.clone()).toArray(EmoteItemAttachment[]::new) : null;
         return copy;
     }
 
@@ -288,12 +364,20 @@ public class ProtocolEmote {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof ProtocolEmote other)) return false;
-        return java.util.Objects.equals(this.id, other.id) && java.util.Objects.equals(this.name, other.name) && java.util.Objects.equals(this.animation, other.animation) && java.util.Objects.equals(this.icon, other.icon) && this.isLooping == other.isLooping && this.hideItemInHand == other.hideItemInHand;
+        return java.util.Objects.equals(this.id, other.id) && java.util.Objects.equals(this.name, other.name) && java.util.Objects.equals(this.animation, other.animation) && java.util.Objects.equals(this.icon, other.icon) && this.isLooping == other.isLooping && this.hideItemInHand == other.hideItemInHand && java.util.Arrays.equals(this.itemAttachments, other.itemAttachments);
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(id, name, animation, icon, isLooping, hideItemInHand);
+        int result = 1;
+        result = 31 * result + java.util.Objects.hashCode(id);
+        result = 31 * result + java.util.Objects.hashCode(name);
+        result = 31 * result + java.util.Objects.hashCode(animation);
+        result = 31 * result + java.util.Objects.hashCode(icon);
+        result = 31 * result + Boolean.hashCode(isLooping);
+        result = 31 * result + Boolean.hashCode(hideItemInHand);
+        result = 31 * result + java.util.Arrays.hashCode(itemAttachments);
+        return result;
     }
 
 }

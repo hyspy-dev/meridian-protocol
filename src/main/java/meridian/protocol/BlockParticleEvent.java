@@ -13,7 +13,8 @@ public enum BlockParticleEvent {
     Hit(6),
     Break(7),
     Build(8),
-    Physics(9);
+    Physics(9),
+    SourceGeneration(10);
 
     public static final BlockParticleEvent[] VALUES = values();
 

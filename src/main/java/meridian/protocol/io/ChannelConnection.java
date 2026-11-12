@@ -176,4 +176,13 @@ public interface ChannelConnection {
      * @param incremental Whether this stream's data can be interleaved with other streams
      */
     void updateStreamPriority(int urgency, boolean incremental);
+
+    /**
+     * Updates the QUIC stream priority for this connection's stream.
+     *
+     * @param priority The new stream priority
+     */
+    default void updateStreamPriority(@Nonnull StreamPriority priority) {
+        updateStreamPriority(priority.urgency(), priority.incremental());
+    }
 }

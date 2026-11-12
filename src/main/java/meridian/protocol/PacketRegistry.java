@@ -828,6 +828,11 @@ public final class PacketRegistry {
             meridian.protocol.packets.world.WorldGameplayConfig::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
+            186, "SpawnFluidParticleSystem", meridian.protocol.packets.world.SpawnFluidParticleSystem.class,
+            30, 30, false,
+            meridian.protocol.packets.world.SpawnFluidParticleSystem::toObject);
+        register(
+            PacketDirection.ToClient, NetworkChannel.Default,
             200, "OpenWindow", meridian.protocol.packets.window.OpenWindow.class,
             6, 1677721600, true,
             meridian.protocol.packets.window.OpenWindow::toObject);

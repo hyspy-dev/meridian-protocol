@@ -12,7 +12,12 @@ import javax.annotation.Nullable;
  */
 public interface PacketStatsRecorder {
 
-    /** Channel attribute key for accessing the recorder from encoder/decoder. */
+    /**
+     * Channel attribute key for accessing the recorder from encoder/decoder.
+     *
+     * @deprecated The Netty transport is replaced by the quiche transport. This will be removed in 0.9.0.
+     */
+    @Deprecated(forRemoval = true, since = "2026-10-29")
     AttributeKey<PacketStatsRecorder> CHANNEL_KEY = AttributeKey.valueOf("PacketStatsRecorder");
 
     /** No-op implementation for when stats recording is not needed. */
