@@ -15,10 +15,10 @@ import org.joml.*;
 
 public class InteractionSyncData {
     public static final int NULLABLE_BIT_FIELD_SIZE = 2;
-    public static final int FIXED_BLOCK_SIZE = 157;
+    public static final int FIXED_BLOCK_SIZE = 161;
     public static final int VARIABLE_FIELD_COUNT = 2;
-    public static final int VARIABLE_BLOCK_START = 165;
-    public static final int MAX_SIZE = 237568175;
+    public static final int VARIABLE_BLOCK_START = 169;
+    public static final int MAX_SIZE = 237568179;
 
     @Nonnull public InteractionState state = InteractionState.Finished;
     public float progress;
@@ -27,6 +27,7 @@ public class InteractionSyncData {
     public int totalForks;
     public int entityId;
     public int enteredRootInteraction = Integer.MIN_VALUE;
+    public int chunkGridNetworkId;
     @Nullable public BlockPosition blockPosition;
     @Nonnull public BlockFace blockFace = BlockFace.None;
     @Nullable public BlockRotation blockRotation;
@@ -49,7 +50,7 @@ public class InteractionSyncData {
     public InteractionSyncData() {
     }
 
-    public InteractionSyncData(@Nonnull InteractionState state, float progress, int operationCounter, int rootInteraction, int totalForks, int entityId, int enteredRootInteraction, @Nullable BlockPosition blockPosition, @Nonnull BlockFace blockFace, @Nullable BlockRotation blockRotation, int placedBlockId, float chargeValue, @Nullable java.util.Map<InteractionType, Integer> forkCounts, int chainingIndex, int flagIndex, @Nullable SelectedHitEntity[] hitEntities, @Nullable Position attackerPos, @Nullable Direction attackerRot, @Nullable Position raycastHit, float raycastDistance, @Nullable Vector3fc raycastNormal, @Nonnull MovementDirection movementDirection, @Nonnull ApplyForceState applyForceState, int nextLabel, @Nullable java.util.UUID generatedUUID) {
+    public InteractionSyncData(@Nonnull InteractionState state, float progress, int operationCounter, int rootInteraction, int totalForks, int entityId, int enteredRootInteraction, int chunkGridNetworkId, @Nullable BlockPosition blockPosition, @Nonnull BlockFace blockFace, @Nullable BlockRotation blockRotation, int placedBlockId, float chargeValue, @Nullable java.util.Map<InteractionType, Integer> forkCounts, int chainingIndex, int flagIndex, @Nullable SelectedHitEntity[] hitEntities, @Nullable Position attackerPos, @Nullable Direction attackerRot, @Nullable Position raycastHit, float raycastDistance, @Nullable Vector3fc raycastNormal, @Nonnull MovementDirection movementDirection, @Nonnull ApplyForceState applyForceState, int nextLabel, @Nullable java.util.UUID generatedUUID) {
         this.state = state;
         this.progress = progress;
         this.operationCounter = operationCounter;
@@ -57,6 +58,7 @@ public class InteractionSyncData {
         this.totalForks = totalForks;
         this.entityId = entityId;
         this.enteredRootInteraction = enteredRootInteraction;
+        this.chunkGridNetworkId = chunkGridNetworkId;
         this.blockPosition = blockPosition;
         this.blockFace = blockFace;
         this.blockRotation = blockRotation;
@@ -85,6 +87,7 @@ public class InteractionSyncData {
         this.totalForks = other.totalForks;
         this.entityId = other.entityId;
         this.enteredRootInteraction = other.enteredRootInteraction;
+        this.chunkGridNetworkId = other.chunkGridNetworkId;
         this.blockPosition = other.blockPosition;
         this.blockFace = other.blockFace;
         this.blockRotation = other.blockRotation;
@@ -111,7 +114,7 @@ public class InteractionSyncData {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("InteractionSyncData", offset, (int) mem.byteSize());
-        long needed = (long) offset + 165;
+        long needed = (long) offset + 169;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("InteractionSyncData", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -171,6 +174,14 @@ public class InteractionSyncData {
         return mem.get(PacketIO.PROTO_INT, offset + 23);
     }
     
+    public static int getChunkGridNetworkId(MemorySegment mem) {
+        return getChunkGridNetworkId(mem, 0);
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem, int offset) {
+        return mem.get(PacketIO.PROTO_INT, offset + 27);
+    }
+    
     @Nullable
     public static BlockPosition getBlockPosition(MemorySegment mem) {
         return getBlockPosition(mem, 0);
@@ -178,7 +189,7 @@ public class InteractionSyncData {
     
     @Nullable
     public static BlockPosition getBlockPosition(MemorySegment mem, int offset) {
-        return hasBlockPosition(mem, offset) ? BlockPosition.toObject(mem, offset + 27): null;
+        return hasBlockPosition(mem, offset) ? BlockPosition.toObject(mem, offset + 31): null;
     }
     
     public static BlockFace getBlockFace(MemorySegment mem) {
@@ -186,7 +197,7 @@ public class InteractionSyncData {
     }
     
     public static BlockFace getBlockFace(MemorySegment mem, int offset) {
-        return BlockFace.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 39));
+        return BlockFace.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 43));
     }
     
     @Nullable
@@ -196,7 +207,7 @@ public class InteractionSyncData {
     
     @Nullable
     public static BlockRotation getBlockRotation(MemorySegment mem, int offset) {
-        return hasBlockRotation(mem, offset) ? BlockRotation.toObject(mem, offset + 40): null;
+        return hasBlockRotation(mem, offset) ? BlockRotation.toObject(mem, offset + 44): null;
     }
     
     public static int getPlacedBlockId(MemorySegment mem) {
@@ -204,7 +215,7 @@ public class InteractionSyncData {
     }
     
     public static int getPlacedBlockId(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 43);
+        return mem.get(PacketIO.PROTO_INT, offset + 47);
     }
     
     public static float getChargeValue(MemorySegment mem) {
@@ -212,7 +223,7 @@ public class InteractionSyncData {
     }
     
     public static float getChargeValue(MemorySegment mem, int offset) {
-        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 47), "ChargeValue");
+        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 51), "ChargeValue");
     }
     
     @Nullable
@@ -223,7 +234,7 @@ public class InteractionSyncData {
     @Nullable
     public static java.util.Map<InteractionType, Integer> getForkCounts(MemorySegment mem, int offset) {
         if (!hasForkCounts(mem, offset)) return null;
-        var off = offset + getValidatedOffset(mem, offset, 157, 165, "ForkCounts");
+        var off = offset + getValidatedOffset(mem, offset, 161, 169, "ForkCounts");
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("ForkCounts");
         var len = (int) packed;
@@ -249,7 +260,7 @@ public class InteractionSyncData {
     }
     
     public static int getChainingIndex(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 51);
+        return mem.get(PacketIO.PROTO_INT, offset + 55);
     }
     
     public static int getFlagIndex(MemorySegment mem) {
@@ -257,7 +268,7 @@ public class InteractionSyncData {
     }
     
     public static int getFlagIndex(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 55);
+        return mem.get(PacketIO.PROTO_INT, offset + 59);
     }
     
     @Nullable
@@ -268,7 +279,7 @@ public class InteractionSyncData {
     @Nullable
     public static SelectedHitEntity[] getHitEntities(MemorySegment mem, int offset) {
         if (!hasHitEntities(mem, offset)) return null;
-        var off = offset + getValidatedOffset(mem, offset, 161, 165, "HitEntities");
+        var off = offset + getValidatedOffset(mem, offset, 165, 169, "HitEntities");
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("HitEntities");
         var len = (int) packed;
@@ -290,7 +301,7 @@ public class InteractionSyncData {
     
     @Nullable
     public static Position getAttackerPos(MemorySegment mem, int offset) {
-        return hasAttackerPos(mem, offset) ? Position.toObject(mem, offset + 59): null;
+        return hasAttackerPos(mem, offset) ? Position.toObject(mem, offset + 63): null;
     }
     
     @Nullable
@@ -300,7 +311,7 @@ public class InteractionSyncData {
     
     @Nullable
     public static Direction getAttackerRot(MemorySegment mem, int offset) {
-        return hasAttackerRot(mem, offset) ? Direction.toObject(mem, offset + 83): null;
+        return hasAttackerRot(mem, offset) ? Direction.toObject(mem, offset + 87): null;
     }
     
     @Nullable
@@ -310,7 +321,7 @@ public class InteractionSyncData {
     
     @Nullable
     public static Position getRaycastHit(MemorySegment mem, int offset) {
-        return hasRaycastHit(mem, offset) ? Position.toObject(mem, offset + 95): null;
+        return hasRaycastHit(mem, offset) ? Position.toObject(mem, offset + 99): null;
     }
     
     public static float getRaycastDistance(MemorySegment mem) {
@@ -318,7 +329,7 @@ public class InteractionSyncData {
     }
     
     public static float getRaycastDistance(MemorySegment mem, int offset) {
-        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 119), "RaycastDistance");
+        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 123), "RaycastDistance");
     }
     
     @Nullable
@@ -328,7 +339,7 @@ public class InteractionSyncData {
     
     @Nullable
     public static Vector3fc getRaycastNormal(MemorySegment mem, int offset) {
-        return hasRaycastNormal(mem, offset) ? PacketIO.requireFinite(PacketIO.readVector3f(mem, offset + 123), "RaycastNormal"): null;
+        return hasRaycastNormal(mem, offset) ? PacketIO.requireFinite(PacketIO.readVector3f(mem, offset + 127), "RaycastNormal"): null;
     }
     
     public static MovementDirection getMovementDirection(MemorySegment mem) {
@@ -336,7 +347,7 @@ public class InteractionSyncData {
     }
     
     public static MovementDirection getMovementDirection(MemorySegment mem, int offset) {
-        return MovementDirection.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 135));
+        return MovementDirection.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 139));
     }
     
     public static ApplyForceState getApplyForceState(MemorySegment mem) {
@@ -344,7 +355,7 @@ public class InteractionSyncData {
     }
     
     public static ApplyForceState getApplyForceState(MemorySegment mem, int offset) {
-        return ApplyForceState.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 136));
+        return ApplyForceState.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 140));
     }
     
     public static int getNextLabel(MemorySegment mem) {
@@ -352,7 +363,7 @@ public class InteractionSyncData {
     }
     
     public static int getNextLabel(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 137);
+        return mem.get(PacketIO.PROTO_INT, offset + 141);
     }
     
     @Nullable
@@ -362,7 +373,7 @@ public class InteractionSyncData {
     
     @Nullable
     public static java.util.UUID getGeneratedUUID(MemorySegment mem, int offset) {
-        return hasGeneratedUUID(mem, offset) ? PacketIO.readUUID(mem, offset + 141): null;
+        return hasGeneratedUUID(mem, offset) ? PacketIO.readUUID(mem, offset + 145): null;
     }
     
     public static boolean hasBlockPosition(MemorySegment mem, int offset) {
@@ -443,11 +454,11 @@ public class InteractionSyncData {
     public static InteractionSyncData toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 165;
+        var varBase = offset + 169;
         var varPos = 0;
-        java.util.Map<InteractionType, Integer> v12 = null;
+        java.util.Map<InteractionType, Integer> v13 = null;
         if (hasForkCounts(mem, offset)) {
-            requireSlot(mem, offset + 157, varPos, "ForkCounts");
+            requireSlot(mem, offset + 161, varPos, "ForkCounts");
             var off = varBase + varPos;
             var packed = VarInt.getWithLength(mem, off);
             if (packed == -1L) throw ProtocolException.invalidVarInt("ForkCounts");
@@ -456,24 +467,24 @@ public class InteractionSyncData {
             
             off += (int) (packed >>> 32);
             if (off + (long) len * 5 > mem.byteSize()) throw ProtocolException.bufferTooSmall("ForkCounts", (int) java.lang.Math.min(off + (long) len * 5, Integer.MAX_VALUE), (int) mem.byteSize());
-            v12 = new HashMap<>(len);
+            v13 = new HashMap<>(len);
             for (var i = 0; i < len; i++) {
                 var key = InteractionType.fromValue(mem.get(PacketIO.PROTO_BYTE, off));
                     off += 1;
                 var value = mem.get(PacketIO.PROTO_INT, off);
                     off += 4;
-                if (v12.put(key, value) != null) {
+                if (v13.put(key, value) != null) {
                     throw ProtocolException.duplicateKey("ForkCounts", key);
                 }
             }
             varPos = off - varBase;
         } else {
-            requireSlot(mem, offset + 157, -1, "ForkCounts");
+            requireSlot(mem, offset + 161, -1, "ForkCounts");
         }
         
-        SelectedHitEntity[] v15 = null;
+        SelectedHitEntity[] v16 = null;
         if (hasHitEntities(mem, offset)) {
-            requireSlot(mem, offset + 161, varPos, "HitEntities");
+            requireSlot(mem, offset + 165, varPos, "HitEntities");
             var off = varBase + varPos;
             var packed = VarInt.getWithLength(mem, off);
             if (packed == -1L) throw ProtocolException.invalidVarInt("HitEntities");
@@ -482,13 +493,13 @@ public class InteractionSyncData {
             var lenOffset = (int) (packed >>> 32);
             if (off + lenOffset + (long) len * 53 > mem.byteSize()) throw ProtocolException.bufferTooSmall("HitEntities", (int) java.lang.Math.min(off + lenOffset + (long) len * 53, Integer.MAX_VALUE), (int) mem.byteSize());
             off += lenOffset;
-            v15 = new SelectedHitEntity[len];
+            v16 = new SelectedHitEntity[len];
             for (var i = 0; i < len; i++) {
-                v15[i] = SelectedHitEntity.toObject(mem, off + i * 53);
+                v16[i] = SelectedHitEntity.toObject(mem, off + i * 53);
             }
             varPos = off + len * 53 - varBase;
         } else {
-            requireSlot(mem, offset + 161, -1, "HitEntities");
+            requireSlot(mem, offset + 165, -1, "HitEntities");
         }
         var result = new InteractionSyncData(
             InteractionState.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 2)),
@@ -498,24 +509,25 @@ public class InteractionSyncData {
             mem.get(PacketIO.PROTO_INT, offset + 15),
             mem.get(PacketIO.PROTO_INT, offset + 19),
             mem.get(PacketIO.PROTO_INT, offset + 23),
-            hasBlockPosition(mem, offset) ? BlockPosition.toObject(mem, offset + 27) : null,
-            BlockFace.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 39)),
-            hasBlockRotation(mem, offset) ? BlockRotation.toObject(mem, offset + 40) : null,
-            mem.get(PacketIO.PROTO_INT, offset + 43),
-            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 47), "ChargeValue"),
-            v12,
-            mem.get(PacketIO.PROTO_INT, offset + 51),
+            mem.get(PacketIO.PROTO_INT, offset + 27),
+            hasBlockPosition(mem, offset) ? BlockPosition.toObject(mem, offset + 31) : null,
+            BlockFace.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 43)),
+            hasBlockRotation(mem, offset) ? BlockRotation.toObject(mem, offset + 44) : null,
+            mem.get(PacketIO.PROTO_INT, offset + 47),
+            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 51), "ChargeValue"),
+            v13,
             mem.get(PacketIO.PROTO_INT, offset + 55),
-            v15,
-            hasAttackerPos(mem, offset) ? Position.toObject(mem, offset + 59) : null,
-            hasAttackerRot(mem, offset) ? Direction.toObject(mem, offset + 83) : null,
-            hasRaycastHit(mem, offset) ? Position.toObject(mem, offset + 95) : null,
-            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 119), "RaycastDistance"),
-            hasRaycastNormal(mem, offset) ? PacketIO.requireFinite(PacketIO.readVector3f(mem, offset + 123), "RaycastNormal") : null,
-            MovementDirection.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 135)),
-            ApplyForceState.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 136)),
-            mem.get(PacketIO.PROTO_INT, offset + 137),
-            hasGeneratedUUID(mem, offset) ? PacketIO.readUUID(mem, offset + 141) : null
+            mem.get(PacketIO.PROTO_INT, offset + 59),
+            v16,
+            hasAttackerPos(mem, offset) ? Position.toObject(mem, offset + 63) : null,
+            hasAttackerRot(mem, offset) ? Direction.toObject(mem, offset + 87) : null,
+            hasRaycastHit(mem, offset) ? Position.toObject(mem, offset + 99) : null,
+            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 123), "RaycastDistance"),
+            hasRaycastNormal(mem, offset) ? PacketIO.requireFinite(PacketIO.readVector3f(mem, offset + 127), "RaycastNormal") : null,
+            MovementDirection.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 139)),
+            ApplyForceState.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 140)),
+            mem.get(PacketIO.PROTO_INT, offset + 141),
+            hasGeneratedUUID(mem, offset) ? PacketIO.readUUID(mem, offset + 145) : null
         );
         if (cursor != null) cursor.position = varBase + varPos;
         return result;
@@ -543,53 +555,54 @@ public class InteractionSyncData {
         mem.set(PacketIO.PROTO_INT, offset + 15, this.totalForks);
         mem.set(PacketIO.PROTO_INT, offset + 19, this.entityId);
         mem.set(PacketIO.PROTO_INT, offset + 23, this.enteredRootInteraction);
+        mem.set(PacketIO.PROTO_INT, offset + 27, this.chunkGridNetworkId);
         if (this.blockPosition != null) {
-            this.blockPosition.serialize(mem, offset + 27);
+            this.blockPosition.serialize(mem, offset + 31);
         } else {
-            mem.asSlice(offset + 27, 12).fill((byte) 0); 
+            mem.asSlice(offset + 31, 12).fill((byte) 0); 
         }
-        mem.set(PacketIO.PROTO_BYTE, offset + 39, (byte) this.blockFace.getValue());
+        mem.set(PacketIO.PROTO_BYTE, offset + 43, (byte) this.blockFace.getValue());
         if (this.blockRotation != null) {
-            this.blockRotation.serialize(mem, offset + 40);
+            this.blockRotation.serialize(mem, offset + 44);
         } else {
-            mem.asSlice(offset + 40, 3).fill((byte) 0); 
+            mem.asSlice(offset + 44, 3).fill((byte) 0); 
         }
-        mem.set(PacketIO.PROTO_INT, offset + 43, this.placedBlockId);
-        PacketIO.requireFinite(this.chargeValue, "ChargeValue"); mem.set(PacketIO.PROTO_FLOAT, offset + 47, this.chargeValue);
-        mem.set(PacketIO.PROTO_INT, offset + 51, this.chainingIndex);
-        mem.set(PacketIO.PROTO_INT, offset + 55, this.flagIndex);
+        mem.set(PacketIO.PROTO_INT, offset + 47, this.placedBlockId);
+        PacketIO.requireFinite(this.chargeValue, "ChargeValue"); mem.set(PacketIO.PROTO_FLOAT, offset + 51, this.chargeValue);
+        mem.set(PacketIO.PROTO_INT, offset + 55, this.chainingIndex);
+        mem.set(PacketIO.PROTO_INT, offset + 59, this.flagIndex);
         if (this.attackerPos != null) {
-            this.attackerPos.serialize(mem, offset + 59);
+            this.attackerPos.serialize(mem, offset + 63);
         } else {
-            mem.asSlice(offset + 59, 24).fill((byte) 0); 
+            mem.asSlice(offset + 63, 24).fill((byte) 0); 
         }
         if (this.attackerRot != null) {
-            this.attackerRot.serialize(mem, offset + 83);
+            this.attackerRot.serialize(mem, offset + 87);
         } else {
-            mem.asSlice(offset + 83, 12).fill((byte) 0); 
+            mem.asSlice(offset + 87, 12).fill((byte) 0); 
         }
         if (this.raycastHit != null) {
-            this.raycastHit.serialize(mem, offset + 95);
+            this.raycastHit.serialize(mem, offset + 99);
         } else {
-            mem.asSlice(offset + 95, 24).fill((byte) 0); 
+            mem.asSlice(offset + 99, 24).fill((byte) 0); 
         }
-        PacketIO.requireFinite(this.raycastDistance, "RaycastDistance"); mem.set(PacketIO.PROTO_FLOAT, offset + 119, this.raycastDistance);
+        PacketIO.requireFinite(this.raycastDistance, "RaycastDistance"); mem.set(PacketIO.PROTO_FLOAT, offset + 123, this.raycastDistance);
         if (this.raycastNormal != null) {
-            PacketIO.requireFinite(this.raycastNormal, "RaycastNormal"); PacketIO.writeVector3f(mem, offset + 123, this.raycastNormal);
+            PacketIO.requireFinite(this.raycastNormal, "RaycastNormal"); PacketIO.writeVector3f(mem, offset + 127, this.raycastNormal);
         } else {
-            mem.asSlice(offset + 123, 12).fill((byte) 0); 
+            mem.asSlice(offset + 127, 12).fill((byte) 0); 
         }
-        mem.set(PacketIO.PROTO_BYTE, offset + 135, (byte) this.movementDirection.getValue());
-        mem.set(PacketIO.PROTO_BYTE, offset + 136, (byte) this.applyForceState.getValue());
-        mem.set(PacketIO.PROTO_INT, offset + 137, this.nextLabel);
+        mem.set(PacketIO.PROTO_BYTE, offset + 139, (byte) this.movementDirection.getValue());
+        mem.set(PacketIO.PROTO_BYTE, offset + 140, (byte) this.applyForceState.getValue());
+        mem.set(PacketIO.PROTO_INT, offset + 141, this.nextLabel);
         if (this.generatedUUID != null) {
-            PacketIO.writeUUID(mem, offset + 141, this.generatedUUID);
+            PacketIO.writeUUID(mem, offset + 145, this.generatedUUID);
         } else {
-            mem.asSlice(offset + 141, 16).fill((byte) 0); 
+            mem.asSlice(offset + 145, 16).fill((byte) 0); 
         }
-        var varOffset = offset + 165;
+        var varOffset = offset + 169;
         if (this.forkCounts != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 157, varOffset - offset - 165);
+            mem.set(PacketIO.PROTO_INT, offset + 161, varOffset - offset - 169);
             if (this.forkCounts.size() > 4096000) throw ProtocolException.dictionaryTooLarge("ForkCounts", forkCounts.size(), 4096000);
             varOffset += VarInt.set(mem, varOffset, this.forkCounts.size());
             for (var e : this.forkCounts.entrySet()) {
@@ -599,10 +612,10 @@ public class InteractionSyncData {
                 varOffset += 4;
             }
         } else {
-            mem.set(PacketIO.PROTO_INT, offset + 157, -1);
+            mem.set(PacketIO.PROTO_INT, offset + 161, -1);
         }
         if (this.hitEntities != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 161, varOffset - offset - 165);
+            mem.set(PacketIO.PROTO_INT, offset + 165, varOffset - offset - 169);
             if (hitEntities.length > 4096000) throw ProtocolException.arrayTooLong("HitEntities", hitEntities.length, 4096000);
             varOffset += VarInt.set(mem, varOffset, this.hitEntities.length);
             
@@ -612,13 +625,13 @@ public class InteractionSyncData {
             }
             varOffset += hitEntitiesValueOffset;
         } else {
-            mem.set(PacketIO.PROTO_INT, offset + 161, -1);
+            mem.set(PacketIO.PROTO_INT, offset + 165, -1);
         }
     
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 165;
+        int size = 169;
         if (forkCounts != null) size += VarInt.size(forkCounts.size()) + forkCounts.size() * (1 + 4);
     if (hitEntities != null) size += VarInt.size(hitEntities.length) + hitEntities.length * 53;
 
@@ -634,6 +647,7 @@ public class InteractionSyncData {
         copy.totalForks = this.totalForks;
         copy.entityId = this.entityId;
         copy.enteredRootInteraction = this.enteredRootInteraction;
+        copy.chunkGridNetworkId = this.chunkGridNetworkId;
         copy.blockPosition = this.blockPosition != null ? this.blockPosition.clone() : null;
         copy.blockFace = this.blockFace;
         copy.blockRotation = this.blockRotation != null ? this.blockRotation.clone() : null;
@@ -660,7 +674,7 @@ public class InteractionSyncData {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof InteractionSyncData other)) return false;
-        return java.util.Objects.equals(this.state, other.state) && this.progress == other.progress && this.operationCounter == other.operationCounter && this.rootInteraction == other.rootInteraction && this.totalForks == other.totalForks && this.entityId == other.entityId && this.enteredRootInteraction == other.enteredRootInteraction && java.util.Objects.equals(this.blockPosition, other.blockPosition) && java.util.Objects.equals(this.blockFace, other.blockFace) && java.util.Objects.equals(this.blockRotation, other.blockRotation) && this.placedBlockId == other.placedBlockId && this.chargeValue == other.chargeValue && java.util.Objects.equals(this.forkCounts, other.forkCounts) && this.chainingIndex == other.chainingIndex && this.flagIndex == other.flagIndex && java.util.Arrays.equals(this.hitEntities, other.hitEntities) && java.util.Objects.equals(this.attackerPos, other.attackerPos) && java.util.Objects.equals(this.attackerRot, other.attackerRot) && java.util.Objects.equals(this.raycastHit, other.raycastHit) && this.raycastDistance == other.raycastDistance && java.util.Objects.equals(this.raycastNormal, other.raycastNormal) && java.util.Objects.equals(this.movementDirection, other.movementDirection) && java.util.Objects.equals(this.applyForceState, other.applyForceState) && this.nextLabel == other.nextLabel && java.util.Objects.equals(this.generatedUUID, other.generatedUUID);
+        return java.util.Objects.equals(this.state, other.state) && this.progress == other.progress && this.operationCounter == other.operationCounter && this.rootInteraction == other.rootInteraction && this.totalForks == other.totalForks && this.entityId == other.entityId && this.enteredRootInteraction == other.enteredRootInteraction && this.chunkGridNetworkId == other.chunkGridNetworkId && java.util.Objects.equals(this.blockPosition, other.blockPosition) && java.util.Objects.equals(this.blockFace, other.blockFace) && java.util.Objects.equals(this.blockRotation, other.blockRotation) && this.placedBlockId == other.placedBlockId && this.chargeValue == other.chargeValue && java.util.Objects.equals(this.forkCounts, other.forkCounts) && this.chainingIndex == other.chainingIndex && this.flagIndex == other.flagIndex && java.util.Arrays.equals(this.hitEntities, other.hitEntities) && java.util.Objects.equals(this.attackerPos, other.attackerPos) && java.util.Objects.equals(this.attackerRot, other.attackerRot) && java.util.Objects.equals(this.raycastHit, other.raycastHit) && this.raycastDistance == other.raycastDistance && java.util.Objects.equals(this.raycastNormal, other.raycastNormal) && java.util.Objects.equals(this.movementDirection, other.movementDirection) && java.util.Objects.equals(this.applyForceState, other.applyForceState) && this.nextLabel == other.nextLabel && java.util.Objects.equals(this.generatedUUID, other.generatedUUID);
     }
 
     @Override
@@ -673,6 +687,7 @@ public class InteractionSyncData {
         result = 31 * result + Integer.hashCode(totalForks);
         result = 31 * result + Integer.hashCode(entityId);
         result = 31 * result + Integer.hashCode(enteredRootInteraction);
+        result = 31 * result + Integer.hashCode(chunkGridNetworkId);
         result = 31 * result + java.util.Objects.hashCode(blockPosition);
         result = 31 * result + java.util.Objects.hashCode(blockFace);
         result = 31 * result + java.util.Objects.hashCode(blockRotation);

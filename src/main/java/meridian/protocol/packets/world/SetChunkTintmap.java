@@ -18,10 +18,10 @@ public class SetChunkTintmap implements Packet, ToClientPacket {
     public static final int PACKET_ID = 133;
     public static final boolean IS_COMPRESSED = true;
     public static final int NULLABLE_BIT_FIELD_SIZE = 0;
-    public static final int FIXED_BLOCK_SIZE = 8;
+    public static final int FIXED_BLOCK_SIZE = 12;
     public static final int VARIABLE_FIELD_COUNT = 1;
-    public static final int VARIABLE_BLOCK_START = 8;
-    public static final int MAX_SIZE = 4096013;
+    public static final int VARIABLE_BLOCK_START = 12;
+    public static final int MAX_SIZE = 4096017;
 
     @Override
     public int getId() {
@@ -33,6 +33,7 @@ public class SetChunkTintmap implements Packet, ToClientPacket {
         return NetworkChannel.Chunks;
     }
 
+    public int chunkGridNetworkId;
     public int x;
     public int z;
     @Nonnull public byte[] tintmap = new byte[0];
@@ -40,13 +41,15 @@ public class SetChunkTintmap implements Packet, ToClientPacket {
     public SetChunkTintmap() {
     }
 
-    public SetChunkTintmap(int x, int z, @Nonnull byte[] tintmap) {
+    public SetChunkTintmap(int chunkGridNetworkId, int x, int z, @Nonnull byte[] tintmap) {
+        this.chunkGridNetworkId = chunkGridNetworkId;
         this.x = x;
         this.z = z;
         this.tintmap = tintmap;
     }
 
     public SetChunkTintmap(@Nonnull SetChunkTintmap other) {
+        this.chunkGridNetworkId = other.chunkGridNetworkId;
         this.x = other.x;
         this.z = other.z;
         this.tintmap = other.tintmap;
@@ -58,8 +61,16 @@ public class SetChunkTintmap implements Packet, ToClientPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("SetChunkTintmap", offset, (int) mem.byteSize());
-        long needed = (long) offset + 8;
+        long needed = (long) offset + 12;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("SetChunkTintmap", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem) {
+        return getChunkGridNetworkId(mem, 0);
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem, int offset) {
+        return mem.get(PacketIO.PROTO_INT, offset + 0);
     }
     
     public static int getX(MemorySegment mem) {
@@ -67,7 +78,7 @@ public class SetChunkTintmap implements Packet, ToClientPacket {
     }
     
     public static int getX(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 0);
+        return mem.get(PacketIO.PROTO_INT, offset + 4);
     }
     
     public static int getZ(MemorySegment mem) {
@@ -75,7 +86,7 @@ public class SetChunkTintmap implements Packet, ToClientPacket {
     }
     
     public static int getZ(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 4);
+        return mem.get(PacketIO.PROTO_INT, offset + 8);
     }
     
     public static byte[] getTintmap(MemorySegment mem) {
@@ -83,7 +94,7 @@ public class SetChunkTintmap implements Packet, ToClientPacket {
     }
     
     public static byte[] getTintmap(MemorySegment mem, int offset) {
-        var off = offset + 8;
+        var off = offset + 12;
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("Tintmap");
         var len = (int) packed;
@@ -116,9 +127,9 @@ public class SetChunkTintmap implements Packet, ToClientPacket {
     public static SetChunkTintmap toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 8;
+        var varBase = offset + 12;
         var varPos = 0;
-        byte[] v2;
+        byte[] v3;
         {
             var off = varBase + varPos;
             var packed = VarInt.getWithLength(mem, off);
@@ -128,14 +139,15 @@ public class SetChunkTintmap implements Packet, ToClientPacket {
             var lenOffset = (int) (packed >>> 32);
             if (off + lenOffset + len > mem.byteSize()) throw ProtocolException.bufferTooSmall("Tintmap", (int) java.lang.Math.min(off + lenOffset + len, Integer.MAX_VALUE), (int) mem.byteSize());
             off += lenOffset;
-            v2 = new byte[len];
-            MemorySegment.copy(mem, PacketIO.PROTO_BYTE, off, v2, 0, len);
+            v3 = new byte[len];
+            MemorySegment.copy(mem, PacketIO.PROTO_BYTE, off, v3, 0, len);
             varPos = off + len - varBase;
         }
         var result = new SetChunkTintmap(
             mem.get(PacketIO.PROTO_INT, offset + 0),
             mem.get(PacketIO.PROTO_INT, offset + 4),
-            v2
+            mem.get(PacketIO.PROTO_INT, offset + 8),
+            v3
         );
         if (cursor != null) cursor.position = varBase + varPos;
         return result;
@@ -143,9 +155,10 @@ public class SetChunkTintmap implements Packet, ToClientPacket {
     @Override
     public int serialize(@Nonnull MemorySegment mem, int offset) {
         
-        mem.set(PacketIO.PROTO_INT, offset + 0, this.x);
-        mem.set(PacketIO.PROTO_INT, offset + 4, this.z);
-        var varOffset = offset + 8;
+        mem.set(PacketIO.PROTO_INT, offset + 0, this.chunkGridNetworkId);
+        mem.set(PacketIO.PROTO_INT, offset + 4, this.x);
+        mem.set(PacketIO.PROTO_INT, offset + 8, this.z);
+        var varOffset = offset + 12;
         if (tintmap.length > 4096000) throw ProtocolException.arrayTooLong("Tintmap", tintmap.length, 4096000);
         varOffset += VarInt.set(mem, varOffset, this.tintmap.length);
         
@@ -155,7 +168,7 @@ public class SetChunkTintmap implements Packet, ToClientPacket {
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 8;
+        int size = 12;
         size += VarInt.size(tintmap.length) + tintmap.length * 1;
 
         return size;
@@ -163,6 +176,7 @@ public class SetChunkTintmap implements Packet, ToClientPacket {
 
     public SetChunkTintmap clone() {
         SetChunkTintmap copy = new SetChunkTintmap();
+        copy.chunkGridNetworkId = this.chunkGridNetworkId;
         copy.x = this.x;
         copy.z = this.z;
         copy.tintmap = java.util.Arrays.copyOf(this.tintmap, this.tintmap.length);
@@ -174,12 +188,13 @@ public class SetChunkTintmap implements Packet, ToClientPacket {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof SetChunkTintmap other)) return false;
-        return this.x == other.x && this.z == other.z && java.util.Arrays.equals(this.tintmap, other.tintmap);
+        return this.chunkGridNetworkId == other.chunkGridNetworkId && this.x == other.x && this.z == other.z && java.util.Arrays.equals(this.tintmap, other.tintmap);
     }
 
     @Override
     public int hashCode() {
         int result = 1;
+        result = 31 * result + Integer.hashCode(chunkGridNetworkId);
         result = 31 * result + Integer.hashCode(x);
         result = 31 * result + Integer.hashCode(z);
         result = 31 * result + java.util.Arrays.hashCode(tintmap);

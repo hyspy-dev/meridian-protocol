@@ -18,10 +18,10 @@ public class UnloadChunk implements Packet, ToClientPacket {
     public static final int PACKET_ID = 135;
     public static final boolean IS_COMPRESSED = false;
     public static final int NULLABLE_BIT_FIELD_SIZE = 0;
-    public static final int FIXED_BLOCK_SIZE = 8;
+    public static final int FIXED_BLOCK_SIZE = 12;
     public static final int VARIABLE_FIELD_COUNT = 0;
-    public static final int VARIABLE_BLOCK_START = 8;
-    public static final int MAX_SIZE = 8;
+    public static final int VARIABLE_BLOCK_START = 12;
+    public static final int MAX_SIZE = 12;
 
     @Override
     public int getId() {
@@ -33,18 +33,21 @@ public class UnloadChunk implements Packet, ToClientPacket {
         return NetworkChannel.Chunks;
     }
 
+    public int chunkGridNetworkId;
     public int chunkX;
     public int chunkZ;
 
     public UnloadChunk() {
     }
 
-    public UnloadChunk(int chunkX, int chunkZ) {
+    public UnloadChunk(int chunkGridNetworkId, int chunkX, int chunkZ) {
+        this.chunkGridNetworkId = chunkGridNetworkId;
         this.chunkX = chunkX;
         this.chunkZ = chunkZ;
     }
 
     public UnloadChunk(@Nonnull UnloadChunk other) {
+        this.chunkGridNetworkId = other.chunkGridNetworkId;
         this.chunkX = other.chunkX;
         this.chunkZ = other.chunkZ;
     }
@@ -55,8 +58,16 @@ public class UnloadChunk implements Packet, ToClientPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("UnloadChunk", offset, (int) mem.byteSize());
-        long needed = (long) offset + 8;
+        long needed = (long) offset + 12;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("UnloadChunk", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem) {
+        return getChunkGridNetworkId(mem, 0);
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem, int offset) {
+        return mem.get(PacketIO.PROTO_INT, offset + 0);
     }
     
     public static int getChunkX(MemorySegment mem) {
@@ -64,7 +75,7 @@ public class UnloadChunk implements Packet, ToClientPacket {
     }
     
     public static int getChunkX(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 0);
+        return mem.get(PacketIO.PROTO_INT, offset + 4);
     }
     
     public static int getChunkZ(MemorySegment mem) {
@@ -72,7 +83,7 @@ public class UnloadChunk implements Packet, ToClientPacket {
     }
     
     public static int getChunkZ(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 4);
+        return mem.get(PacketIO.PROTO_INT, offset + 8);
     }
     
     
@@ -97,27 +108,30 @@ public class UnloadChunk implements Packet, ToClientPacket {
         requireBounds(mem, offset);
         var result = new UnloadChunk(
             mem.get(PacketIO.PROTO_INT, offset + 0),
-            mem.get(PacketIO.PROTO_INT, offset + 4)
+            mem.get(PacketIO.PROTO_INT, offset + 4),
+            mem.get(PacketIO.PROTO_INT, offset + 8)
         );
-        if (cursor != null) cursor.position = offset + 8;
+        if (cursor != null) cursor.position = offset + 12;
         return result;
     }
     @Override
     public int serialize(@Nonnull MemorySegment mem, int offset) {
         
-        mem.set(PacketIO.PROTO_INT, offset + 0, this.chunkX);
-        mem.set(PacketIO.PROTO_INT, offset + 4, this.chunkZ);
+        mem.set(PacketIO.PROTO_INT, offset + 0, this.chunkGridNetworkId);
+        mem.set(PacketIO.PROTO_INT, offset + 4, this.chunkX);
+        mem.set(PacketIO.PROTO_INT, offset + 8, this.chunkZ);
         
         
     
-       return 8;
+       return 12;
     }
     public int computeSize() {
-        return 8;
+        return 12;
     }
 
     public UnloadChunk clone() {
         UnloadChunk copy = new UnloadChunk();
+        copy.chunkGridNetworkId = this.chunkGridNetworkId;
         copy.chunkX = this.chunkX;
         copy.chunkZ = this.chunkZ;
         return copy;
@@ -128,12 +142,12 @@ public class UnloadChunk implements Packet, ToClientPacket {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof UnloadChunk other)) return false;
-        return this.chunkX == other.chunkX && this.chunkZ == other.chunkZ;
+        return this.chunkGridNetworkId == other.chunkGridNetworkId && this.chunkX == other.chunkX && this.chunkZ == other.chunkZ;
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(chunkX, chunkZ);
+        return java.util.Objects.hash(chunkGridNetworkId, chunkX, chunkZ);
     }
 
 }

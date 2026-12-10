@@ -14,21 +14,23 @@ import org.joml.*;
 public class MountedUpdate extends ComponentUpdate {
     public static final int NULLABLE_BIT_FIELD_SIZE = 1;
     public static final int FIXED_BLOCK_SIZE = 46;
-    public static final int VARIABLE_FIELD_COUNT = 0;
+    public static final int VARIABLE_FIELD_COUNT = 1;
     public static final int VARIABLE_BLOCK_START = 46;
-    public static final int MAX_SIZE = 46;
+    public static final int MAX_SIZE = 16384051;
 
     public int mountedToEntity;
     @Nonnull public Vector3fc attachmentOffset = PacketIO.ZERO_VECTOR3;
+    @Nullable public String anchorNodeName;
     @Nonnull public MovementControllerType movementControllerType = MovementControllerType.Default;
     @Nullable public BlockMount block;
 
     public MountedUpdate() {
     }
 
-    public MountedUpdate(int mountedToEntity, @Nonnull Vector3fc attachmentOffset, @Nonnull MovementControllerType movementControllerType, @Nullable BlockMount block) {
+    public MountedUpdate(int mountedToEntity, @Nonnull Vector3fc attachmentOffset, @Nullable String anchorNodeName, @Nonnull MovementControllerType movementControllerType, @Nullable BlockMount block) {
         this.mountedToEntity = mountedToEntity;
         this.attachmentOffset = attachmentOffset;
+        this.anchorNodeName = anchorNodeName;
         this.movementControllerType = movementControllerType;
         this.block = block;
     }
@@ -36,6 +38,7 @@ public class MountedUpdate extends ComponentUpdate {
     public MountedUpdate(@Nonnull MountedUpdate other) {
         this.mountedToEntity = other.mountedToEntity;
         this.attachmentOffset = other.attachmentOffset;
+        this.anchorNodeName = other.anchorNodeName;
         this.movementControllerType = other.movementControllerType;
         this.block = other.block;
     }
@@ -66,6 +69,16 @@ public class MountedUpdate extends ComponentUpdate {
         return PacketIO.requireFinite(PacketIO.readVector3f(mem, offset + 5), "AttachmentOffset");
     }
     
+    @Nullable
+    public static String getAnchorNodeName(MemorySegment mem) {
+        return getAnchorNodeName(mem, 0);
+    }
+    
+    @Nullable
+    public static String getAnchorNodeName(MemorySegment mem, int offset) {
+        return hasAnchorNodeName(mem, offset) ? PacketIO.readVarString("AnchorNodeName", mem, offset + 46, 4096000): null;
+    }
+    
     public static MovementControllerType getMovementControllerType(MemorySegment mem) {
         return getMovementControllerType(mem, 0);
     }
@@ -89,6 +102,11 @@ public class MountedUpdate extends ComponentUpdate {
         return (b & 0x01) != 0;
     }
     
+    public static boolean hasAnchorNodeName(MemorySegment mem, int offset) {
+        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
+        return (b & 0x02) != 0;
+    }
+    
     
     
     public static MountedUpdate toObject(MemorySegment mem) {
@@ -107,13 +125,23 @@ public class MountedUpdate extends ComponentUpdate {
     public static MountedUpdate toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
+        var varBase = offset + 46;
+        var varPos = 0;
+        String v2 = null;
+        if (hasAnchorNodeName(mem, offset)) {
+            var off = varBase + varPos;
+            var sp = VarInt.getWithLength(mem, off);
+            v2 = PacketIO.readVarString("AnchorNodeName", mem, off, 0, 4096000, sp);
+            varPos += (int) sp + (int) (sp >>> 32);
+        }
         var result = new MountedUpdate(
             mem.get(PacketIO.PROTO_INT, offset + 1),
             PacketIO.requireFinite(PacketIO.readVector3f(mem, offset + 5), "AttachmentOffset"),
+            v2,
             MovementControllerType.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 17)),
             hasBlock(mem, offset) ? BlockMount.toObject(mem, offset + 18) : null
         );
-        if (cursor != null) cursor.position = offset + 46;
+        if (cursor != null) cursor.position = varBase + varPos;
         return result;
     }
     @Override
@@ -121,6 +149,7 @@ public class MountedUpdate extends ComponentUpdate {
         byte nullBits;
         nullBits = 0;
         if (this.block != null) nullBits |= 0x01;
+        if (this.anchorNodeName != null) nullBits |= 0x02;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
         mem.set(PacketIO.PROTO_INT, offset + 1, this.mountedToEntity);
@@ -131,20 +160,27 @@ public class MountedUpdate extends ComponentUpdate {
         } else {
             mem.asSlice(offset + 18, 28).fill((byte) 0); 
         }
-        
-        
+        var varOffset = offset + 46;
+        if (this.anchorNodeName != null) {
+            
+            varOffset += PacketIO.writeVarString(mem, varOffset, this.anchorNodeName, 4096000);
+        }
     
-       return 46;
+       return varOffset - offset;
     }
     @Override
     public int computeSize() {
-        return 46;
+        int size = 46;
+        if (anchorNodeName != null) size += PacketIO.stringSize(anchorNodeName);
+
+        return size;
     }
 
     public MountedUpdate clone() {
         MountedUpdate copy = new MountedUpdate();
         copy.mountedToEntity = this.mountedToEntity;
         copy.attachmentOffset = this.attachmentOffset;
+        copy.anchorNodeName = this.anchorNodeName;
         copy.movementControllerType = this.movementControllerType;
         copy.block = this.block != null ? this.block.clone() : null;
         return copy;
@@ -155,12 +191,12 @@ public class MountedUpdate extends ComponentUpdate {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof MountedUpdate other)) return false;
-        return this.mountedToEntity == other.mountedToEntity && java.util.Objects.equals(this.attachmentOffset, other.attachmentOffset) && java.util.Objects.equals(this.movementControllerType, other.movementControllerType) && java.util.Objects.equals(this.block, other.block);
+        return this.mountedToEntity == other.mountedToEntity && java.util.Objects.equals(this.attachmentOffset, other.attachmentOffset) && java.util.Objects.equals(this.anchorNodeName, other.anchorNodeName) && java.util.Objects.equals(this.movementControllerType, other.movementControllerType) && java.util.Objects.equals(this.block, other.block);
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(mountedToEntity, attachmentOffset, movementControllerType, block);
+        return java.util.Objects.hash(mountedToEntity, attachmentOffset, anchorNodeName, movementControllerType, block);
     }
 
 }

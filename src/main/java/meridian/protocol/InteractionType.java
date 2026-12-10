@@ -31,7 +31,8 @@ public enum InteractionType {
     Dodge(24),
     GameModeSwap(25),
     OnBreak(26),
-    OnBreakImpact(27);
+    OnBreakImpact(27),
+    ServerInputAction(28);
 
     public static final InteractionType[] VALUES = values();
 

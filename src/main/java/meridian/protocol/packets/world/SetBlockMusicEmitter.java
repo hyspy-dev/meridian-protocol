@@ -19,10 +19,10 @@ public class SetBlockMusicEmitter implements Packet, ToClientPacket {
     public static final int PACKET_ID = 169;
     public static final boolean IS_COMPRESSED = false;
     public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 50;
+    public static final int FIXED_BLOCK_SIZE = 54;
     public static final int VARIABLE_FIELD_COUNT = 0;
-    public static final int VARIABLE_BLOCK_START = 50;
-    public static final int MAX_SIZE = 50;
+    public static final int VARIABLE_BLOCK_START = 54;
+    public static final int MAX_SIZE = 54;
 
     @Override
     public int getId() {
@@ -34,20 +34,23 @@ public class SetBlockMusicEmitter implements Packet, ToClientPacket {
         return NetworkChannel.Chunks;
     }
 
-    @Nullable public BlockPosition position;
+    public int chunkGridNetworkId;
+    @Nonnull public BlockPosition position = new BlockPosition();
     @Nullable public MusicEmitterConfig emitter;
     public long playbackOffsetMillis;
 
     public SetBlockMusicEmitter() {
     }
 
-    public SetBlockMusicEmitter(@Nullable BlockPosition position, @Nullable MusicEmitterConfig emitter, long playbackOffsetMillis) {
+    public SetBlockMusicEmitter(int chunkGridNetworkId, @Nonnull BlockPosition position, @Nullable MusicEmitterConfig emitter, long playbackOffsetMillis) {
+        this.chunkGridNetworkId = chunkGridNetworkId;
         this.position = position;
         this.emitter = emitter;
         this.playbackOffsetMillis = playbackOffsetMillis;
     }
 
     public SetBlockMusicEmitter(@Nonnull SetBlockMusicEmitter other) {
+        this.chunkGridNetworkId = other.chunkGridNetworkId;
         this.position = other.position;
         this.emitter = other.emitter;
         this.playbackOffsetMillis = other.playbackOffsetMillis;
@@ -59,18 +62,24 @@ public class SetBlockMusicEmitter implements Packet, ToClientPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("SetBlockMusicEmitter", offset, (int) mem.byteSize());
-        long needed = (long) offset + 50;
+        long needed = (long) offset + 54;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("SetBlockMusicEmitter", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
-    @Nullable
+    public static int getChunkGridNetworkId(MemorySegment mem) {
+        return getChunkGridNetworkId(mem, 0);
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem, int offset) {
+        return mem.get(PacketIO.PROTO_INT, offset + 1);
+    }
+    
     public static BlockPosition getPosition(MemorySegment mem) {
         return getPosition(mem, 0);
     }
     
-    @Nullable
     public static BlockPosition getPosition(MemorySegment mem, int offset) {
-        return hasPosition(mem, offset) ? BlockPosition.toObject(mem, offset + 1): null;
+        return BlockPosition.toObject(mem, offset + 5);
     }
     
     @Nullable
@@ -80,7 +89,7 @@ public class SetBlockMusicEmitter implements Packet, ToClientPacket {
     
     @Nullable
     public static MusicEmitterConfig getEmitter(MemorySegment mem, int offset) {
-        return hasEmitter(mem, offset) ? MusicEmitterConfig.toObject(mem, offset + 13): null;
+        return hasEmitter(mem, offset) ? MusicEmitterConfig.toObject(mem, offset + 17): null;
     }
     
     public static long getPlaybackOffsetMillis(MemorySegment mem) {
@@ -88,17 +97,12 @@ public class SetBlockMusicEmitter implements Packet, ToClientPacket {
     }
     
     public static long getPlaybackOffsetMillis(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_LONG, offset + 42);
-    }
-    
-    public static boolean hasPosition(MemorySegment mem, int offset) {
-        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x01) != 0;
+        return mem.get(PacketIO.PROTO_LONG, offset + 46);
     }
     
     public static boolean hasEmitter(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x02) != 0;
+        return (b & 0x01) != 0;
     }
     
     
@@ -120,44 +124,42 @@ public class SetBlockMusicEmitter implements Packet, ToClientPacket {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
         var result = new SetBlockMusicEmitter(
-            hasPosition(mem, offset) ? BlockPosition.toObject(mem, offset + 1) : null,
-            hasEmitter(mem, offset) ? MusicEmitterConfig.toObject(mem, offset + 13) : null,
-            mem.get(PacketIO.PROTO_LONG, offset + 42)
+            mem.get(PacketIO.PROTO_INT, offset + 1),
+            BlockPosition.toObject(mem, offset + 5),
+            hasEmitter(mem, offset) ? MusicEmitterConfig.toObject(mem, offset + 17) : null,
+            mem.get(PacketIO.PROTO_LONG, offset + 46)
         );
-        if (cursor != null) cursor.position = offset + 50;
+        if (cursor != null) cursor.position = offset + 54;
         return result;
     }
     @Override
     public int serialize(@Nonnull MemorySegment mem, int offset) {
         byte nullBits;
         nullBits = 0;
-        if (this.position != null) nullBits |= 0x01;
-        if (this.emitter != null) nullBits |= 0x02;
+        if (this.emitter != null) nullBits |= 0x01;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
-        if (this.position != null) {
-            this.position.serialize(mem, offset + 1);
-        } else {
-            mem.asSlice(offset + 1, 12).fill((byte) 0); 
-        }
+        mem.set(PacketIO.PROTO_INT, offset + 1, this.chunkGridNetworkId);
+        this.position.serialize(mem, offset + 5);
         if (this.emitter != null) {
-            this.emitter.serialize(mem, offset + 13);
+            this.emitter.serialize(mem, offset + 17);
         } else {
-            mem.asSlice(offset + 13, 29).fill((byte) 0); 
+            mem.asSlice(offset + 17, 29).fill((byte) 0); 
         }
-        mem.set(PacketIO.PROTO_LONG, offset + 42, this.playbackOffsetMillis);
+        mem.set(PacketIO.PROTO_LONG, offset + 46, this.playbackOffsetMillis);
         
         
     
-       return 50;
+       return 54;
     }
     public int computeSize() {
-        return 50;
+        return 54;
     }
 
     public SetBlockMusicEmitter clone() {
         SetBlockMusicEmitter copy = new SetBlockMusicEmitter();
-        copy.position = this.position != null ? this.position.clone() : null;
+        copy.chunkGridNetworkId = this.chunkGridNetworkId;
+        copy.position = this.position.clone();
         copy.emitter = this.emitter != null ? this.emitter.clone() : null;
         copy.playbackOffsetMillis = this.playbackOffsetMillis;
         return copy;
@@ -168,12 +170,12 @@ public class SetBlockMusicEmitter implements Packet, ToClientPacket {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof SetBlockMusicEmitter other)) return false;
-        return java.util.Objects.equals(this.position, other.position) && java.util.Objects.equals(this.emitter, other.emitter) && this.playbackOffsetMillis == other.playbackOffsetMillis;
+        return this.chunkGridNetworkId == other.chunkGridNetworkId && java.util.Objects.equals(this.position, other.position) && java.util.Objects.equals(this.emitter, other.emitter) && this.playbackOffsetMillis == other.playbackOffsetMillis;
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(position, emitter, playbackOffsetMillis);
+        return java.util.Objects.hash(chunkGridNetworkId, position, emitter, playbackOffsetMillis);
     }
 
 }

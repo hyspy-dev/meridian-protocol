@@ -9,7 +9,8 @@ public final class DebugFlags {
     public static final byte Fade = (byte) 1;
     public static final byte NoWireframe = (byte) 2;
     public static final byte NoSolid = (byte) 4;
-    public static final byte ALL = (byte) 7;
+    public static final byte NoBillboard = (byte) 8;
+    public static final byte ALL = (byte) 15;
 
     public static boolean has(byte value, byte flag) {
         return (value & flag) == flag;

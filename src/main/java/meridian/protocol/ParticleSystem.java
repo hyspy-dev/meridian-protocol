@@ -112,7 +112,9 @@ public class ParticleSystem {
     }
     
     public static float getBoundingRadius(MemorySegment mem, int offset) {
-        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 9), "BoundingRadius");
+        var value = PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 9), "BoundingRadius");
+        if (value < 0) throw ProtocolException.valueBelowMinimum("BoundingRadius", value, 0);
+        return value;
     }
     
     public static boolean getIsImportant(MemorySegment mem) {
@@ -200,12 +202,15 @@ public class ParticleSystem {
         } else {
             requireSlot(mem, offset + 18, -1, "Spawners");
         }
+        
+        float v4 = PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 9), "BoundingRadius");
+        if (v4 < 0) throw ProtocolException.valueBelowMinimum("BoundingRadius", v4, 0);
         var result = new ParticleSystem(
             v0,
             v1,
             PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 1), "LifeSpan"),
             PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 5), "CullDistance"),
-            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 9), "BoundingRadius"),
+            v4,
             mem.get(PacketIO.PROTO_BOOL, offset + 13)
         );
         if (cursor != null) cursor.position = varBase + varPos;
@@ -220,7 +225,7 @@ public class ParticleSystem {
         
         PacketIO.requireFinite(this.lifeSpan, "LifeSpan"); mem.set(PacketIO.PROTO_FLOAT, offset + 1, this.lifeSpan);
         PacketIO.requireFinite(this.cullDistance, "CullDistance"); mem.set(PacketIO.PROTO_FLOAT, offset + 5, this.cullDistance);
-        PacketIO.requireFinite(this.boundingRadius, "BoundingRadius"); mem.set(PacketIO.PROTO_FLOAT, offset + 9, this.boundingRadius);
+        if (this.boundingRadius < 0) throw ProtocolException.valueBelowMinimum("BoundingRadius", this.boundingRadius, 0); PacketIO.requireFinite(this.boundingRadius, "BoundingRadius"); mem.set(PacketIO.PROTO_FLOAT, offset + 9, this.boundingRadius);
         mem.set(PacketIO.PROTO_BOOL, offset + 13, this.isImportant);
         var varOffset = offset + 22;
         if (this.id != null) {

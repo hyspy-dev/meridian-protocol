@@ -13,10 +13,10 @@ import java.util.HashMap;
 
 public class Particle {
     public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 149;
+    public static final int FIXED_BLOCK_SIZE = 137;
     public static final int VARIABLE_FIELD_COUNT = 2;
-    public static final int VARIABLE_BLOCK_START = 157;
-    public static final int MAX_SIZE = 270336167;
+    public static final int VARIABLE_BLOCK_START = 145;
+    public static final int MAX_SIZE = 245760155;
 
     @Nullable public String texturePath;
     @Nullable public Size frameSize;
@@ -31,12 +31,12 @@ public class Particle {
     public boolean useSpriteBlending;
     @Nullable public ParticleAnimationFrame initialAnimationFrame;
     @Nullable public ParticleAnimationFrame collisionAnimationFrame;
-    @Nullable public java.util.Map<Integer, ParticleAnimationFrame> animationFrames;
+    @Nonnull public java.util.Map<Integer, ParticleAnimationFrame> animationFrames = new java.util.HashMap<>();
 
     public Particle() {
     }
 
-    public Particle(@Nullable String texturePath, @Nullable Size frameSize, @Nonnull ParticleUVOption uvOption, @Nonnull ParticleScaleRatioConstraint scaleRatioConstraint, @Nonnull SoftParticle softParticles, float softParticlesFadeFactor, float cameraNearFadeStartDistance, float cameraNearFadeEndDistance, float cameraFarFadeStartDistance, float cameraFarFadeEndDistance, boolean useSpriteBlending, @Nullable ParticleAnimationFrame initialAnimationFrame, @Nullable ParticleAnimationFrame collisionAnimationFrame, @Nullable java.util.Map<Integer, ParticleAnimationFrame> animationFrames) {
+    public Particle(@Nullable String texturePath, @Nullable Size frameSize, @Nonnull ParticleUVOption uvOption, @Nonnull ParticleScaleRatioConstraint scaleRatioConstraint, @Nonnull SoftParticle softParticles, float softParticlesFadeFactor, float cameraNearFadeStartDistance, float cameraNearFadeEndDistance, float cameraFarFadeStartDistance, float cameraFarFadeEndDistance, boolean useSpriteBlending, @Nullable ParticleAnimationFrame initialAnimationFrame, @Nullable ParticleAnimationFrame collisionAnimationFrame, @Nonnull java.util.Map<Integer, ParticleAnimationFrame> animationFrames) {
         this.texturePath = texturePath;
         this.frameSize = frameSize;
         this.uvOption = uvOption;
@@ -76,7 +76,7 @@ public class Particle {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("Particle", offset, (int) mem.byteSize());
-        long needed = (long) offset + 157;
+        long needed = (long) offset + 145;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("Particle", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -87,7 +87,7 @@ public class Particle {
     
     @Nullable
     public static String getTexturePath(MemorySegment mem, int offset) {
-        return hasTexturePath(mem, offset) ? PacketIO.readVarString("TexturePath", mem, offset + getValidatedOffset(mem, offset, 149, 157, "TexturePath"), 4096000): null;
+        return hasTexturePath(mem, offset) ? PacketIO.readVarString("TexturePath", mem, offset + getValidatedOffset(mem, offset, 137, 145, "TexturePath"), 4096000): null;
     }
     
     @Nullable
@@ -189,31 +189,28 @@ public class Particle {
     
     @Nullable
     public static ParticleAnimationFrame getCollisionAnimationFrame(MemorySegment mem, int offset) {
-        return hasCollisionAnimationFrame(mem, offset) ? ParticleAnimationFrame.toObject(mem, offset + 91): null;
+        return hasCollisionAnimationFrame(mem, offset) ? ParticleAnimationFrame.toObject(mem, offset + 85): null;
     }
     
-    @Nullable
     public static java.util.Map<Integer, ParticleAnimationFrame> getAnimationFrames(MemorySegment mem) {
         return getAnimationFrames(mem, 0);
     }
     
-    @Nullable
     public static java.util.Map<Integer, ParticleAnimationFrame> getAnimationFrames(MemorySegment mem, int offset) {
-        if (!hasAnimationFrames(mem, offset)) return null;
-        var off = offset + getValidatedOffset(mem, offset, 153, 157, "AnimationFrames");
+        var off = offset + getValidatedOffset(mem, offset, 141, 145, "AnimationFrames");
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("AnimationFrames");
         var len = (int) packed;
         if (len > 4096000) throw ProtocolException.dictionaryTooLarge("AnimationFrames", len, 4096000);
         
         off += (int) (packed >>> 32);
-        if (off + (long) len * 62 > mem.byteSize()) throw ProtocolException.bufferTooSmall("AnimationFrames", (int) java.lang.Math.min(off + (long) len * 62, Integer.MAX_VALUE), (int) mem.byteSize());
+        if (off + (long) len * 56 > mem.byteSize()) throw ProtocolException.bufferTooSmall("AnimationFrames", (int) java.lang.Math.min(off + (long) len * 56, Integer.MAX_VALUE), (int) mem.byteSize());
         java.util.Map<Integer, ParticleAnimationFrame> data = new HashMap<>(len);
         for (var i = 0; i < len; i++) {
             var key = mem.get(PacketIO.PROTO_INT, off);
                 off += 4;
             var value = ParticleAnimationFrame.toObject(mem, off);
-                off += 58;
+                off += 52;
             if (data.put(key, value) != null) {
                 throw ProtocolException.duplicateKey("AnimationFrames", key);
             }
@@ -239,11 +236,6 @@ public class Particle {
     public static boolean hasTexturePath(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x08) != 0;
-    }
-    
-    public static boolean hasAnimationFrames(MemorySegment mem, int offset) {
-        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x10) != 0;
     }
     
     private static int getValidatedOffset(MemorySegment buffer, int base, int slotPosition, int varBlockStart, String fieldName) {
@@ -279,22 +271,22 @@ public class Particle {
     public static Particle toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 157;
+        var varBase = offset + 145;
         var varPos = 0;
         String v0 = null;
         if (hasTexturePath(mem, offset)) {
-            requireSlot(mem, offset + 149, varPos, "TexturePath");
+            requireSlot(mem, offset + 137, varPos, "TexturePath");
             var off = varBase + varPos;
             var sp = VarInt.getWithLength(mem, off);
             v0 = PacketIO.readVarString("TexturePath", mem, off, 0, 4096000, sp);
             varPos += (int) sp + (int) (sp >>> 32);
         } else {
-            requireSlot(mem, offset + 149, -1, "TexturePath");
+            requireSlot(mem, offset + 137, -1, "TexturePath");
         }
         
-        java.util.Map<Integer, ParticleAnimationFrame> v13 = null;
-        if (hasAnimationFrames(mem, offset)) {
-            requireSlot(mem, offset + 153, varPos, "AnimationFrames");
+        java.util.Map<Integer, ParticleAnimationFrame> v13;
+        requireSlot(mem, offset + 141, varPos, "AnimationFrames");
+        {
             var off = varBase + varPos;
             var packed = VarInt.getWithLength(mem, off);
             if (packed == -1L) throw ProtocolException.invalidVarInt("AnimationFrames");
@@ -302,20 +294,18 @@ public class Particle {
             if (len > 4096000) throw ProtocolException.dictionaryTooLarge("AnimationFrames", len, 4096000);
             
             off += (int) (packed >>> 32);
-            if (off + (long) len * 62 > mem.byteSize()) throw ProtocolException.bufferTooSmall("AnimationFrames", (int) java.lang.Math.min(off + (long) len * 62, Integer.MAX_VALUE), (int) mem.byteSize());
+            if (off + (long) len * 56 > mem.byteSize()) throw ProtocolException.bufferTooSmall("AnimationFrames", (int) java.lang.Math.min(off + (long) len * 56, Integer.MAX_VALUE), (int) mem.byteSize());
             v13 = new HashMap<>(len);
             for (var i = 0; i < len; i++) {
                 var key = mem.get(PacketIO.PROTO_INT, off);
                     off += 4;
                 var value = ParticleAnimationFrame.toObject(mem, off);
-                    off += 58;
+                    off += 52;
                 if (v13.put(key, value) != null) {
                     throw ProtocolException.duplicateKey("AnimationFrames", key);
                 }
             }
             varPos = off - varBase;
-        } else {
-            requireSlot(mem, offset + 153, -1, "AnimationFrames");
         }
         var result = new Particle(
             v0,
@@ -330,7 +320,7 @@ public class Particle {
             PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 28), "CameraFarFadeEndDistance"),
             mem.get(PacketIO.PROTO_BOOL, offset + 32),
             hasInitialAnimationFrame(mem, offset) ? ParticleAnimationFrame.toObject(mem, offset + 33) : null,
-            hasCollisionAnimationFrame(mem, offset) ? ParticleAnimationFrame.toObject(mem, offset + 91) : null,
+            hasCollisionAnimationFrame(mem, offset) ? ParticleAnimationFrame.toObject(mem, offset + 85) : null,
             v13
         );
         if (cursor != null) cursor.position = varBase + varPos;
@@ -343,7 +333,6 @@ public class Particle {
         if (this.initialAnimationFrame != null) nullBits |= 0x02;
         if (this.collisionAnimationFrame != null) nullBits |= 0x04;
         if (this.texturePath != null) nullBits |= 0x08;
-        if (this.animationFrames != null) nullBits |= 0x10;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
         if (this.frameSize != null) {
@@ -363,39 +352,35 @@ public class Particle {
         if (this.initialAnimationFrame != null) {
             this.initialAnimationFrame.serialize(mem, offset + 33);
         } else {
-            mem.asSlice(offset + 33, 58).fill((byte) 0); 
+            mem.asSlice(offset + 33, 52).fill((byte) 0); 
         }
         if (this.collisionAnimationFrame != null) {
-            this.collisionAnimationFrame.serialize(mem, offset + 91);
+            this.collisionAnimationFrame.serialize(mem, offset + 85);
         } else {
-            mem.asSlice(offset + 91, 58).fill((byte) 0); 
+            mem.asSlice(offset + 85, 52).fill((byte) 0); 
         }
-        var varOffset = offset + 157;
+        var varOffset = offset + 145;
         if (this.texturePath != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 149, varOffset - offset - 157);
+            mem.set(PacketIO.PROTO_INT, offset + 137, varOffset - offset - 145);
             varOffset += PacketIO.writeVarString(mem, varOffset, this.texturePath, 4096000);
         } else {
-            mem.set(PacketIO.PROTO_INT, offset + 149, -1);
+            mem.set(PacketIO.PROTO_INT, offset + 137, -1);
         }
-        if (this.animationFrames != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 153, varOffset - offset - 157);
-            if (this.animationFrames.size() > 4096000) throw ProtocolException.dictionaryTooLarge("AnimationFrames", animationFrames.size(), 4096000);
-            varOffset += VarInt.set(mem, varOffset, this.animationFrames.size());
-            for (var e : this.animationFrames.entrySet()) {
-                mem.set(PacketIO.PROTO_INT, varOffset, e.getKey());
-                varOffset += 4;
-                varOffset += e.getValue().serialize(mem, varOffset);
-            }
-        } else {
-            mem.set(PacketIO.PROTO_INT, offset + 153, -1);
+        mem.set(PacketIO.PROTO_INT, offset + 141, varOffset - offset - 145);
+        if (this.animationFrames.size() > 4096000) throw ProtocolException.dictionaryTooLarge("AnimationFrames", animationFrames.size(), 4096000);
+        varOffset += VarInt.set(mem, varOffset, this.animationFrames.size());
+        for (var e : this.animationFrames.entrySet()) {
+            mem.set(PacketIO.PROTO_INT, varOffset, e.getKey());
+            varOffset += 4;
+            varOffset += e.getValue().serialize(mem, varOffset);
         }
     
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 157;
+        int size = 145;
         if (texturePath != null) size += PacketIO.stringSize(texturePath);
-    if (animationFrames != null) size += VarInt.size(animationFrames.size()) + animationFrames.size() * (4 + 58);
+    size += VarInt.size(animationFrames.size()) + animationFrames.size() * (4 + 52);
 
         return size;
     }
@@ -415,7 +400,7 @@ public class Particle {
         copy.useSpriteBlending = this.useSpriteBlending;
         copy.initialAnimationFrame = this.initialAnimationFrame != null ? this.initialAnimationFrame.clone() : null;
         copy.collisionAnimationFrame = this.collisionAnimationFrame != null ? this.collisionAnimationFrame.clone() : null;
-        if (this.animationFrames != null) {
+        {
             java.util.Map<Integer, ParticleAnimationFrame> m = new java.util.HashMap<>();
             for (var e : this.animationFrames.entrySet()) { m.put(e.getKey(), e.getValue().clone()); }
             copy.animationFrames = m;

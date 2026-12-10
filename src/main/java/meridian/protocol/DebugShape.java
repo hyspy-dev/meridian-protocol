@@ -11,7 +11,8 @@ public enum DebugShape {
     Frustum(4),
     Sector(5),
     Disc(6),
-    Donut(7);
+    Donut(7),
+    Text(8);
 
     public static final DebugShape[] VALUES = values();
 

@@ -18,7 +18,7 @@ public class AmbienceFXAmbientBed {
     public static final int VARIABLE_BLOCK_START = 14;
     public static final int MAX_SIZE = 1677721600;
 
-    @Nullable public String track;
+    @Nonnull public String track = "";
     public float volume;
     @Nonnull public AmbienceTransitionSpeed transitionSpeed = AmbienceTransitionSpeed.Default;
     @Nullable public StateBinding[] stateBindings;
@@ -26,7 +26,7 @@ public class AmbienceFXAmbientBed {
     public AmbienceFXAmbientBed() {
     }
 
-    public AmbienceFXAmbientBed(@Nullable String track, float volume, @Nonnull AmbienceTransitionSpeed transitionSpeed, @Nullable StateBinding[] stateBindings) {
+    public AmbienceFXAmbientBed(@Nonnull String track, float volume, @Nonnull AmbienceTransitionSpeed transitionSpeed, @Nullable StateBinding[] stateBindings) {
         this.track = track;
         this.volume = volume;
         this.transitionSpeed = transitionSpeed;
@@ -50,14 +50,12 @@ public class AmbienceFXAmbientBed {
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("AmbienceFXAmbientBed", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
-    @Nullable
     public static String getTrack(MemorySegment mem) {
         return getTrack(mem, 0);
     }
     
-    @Nullable
     public static String getTrack(MemorySegment mem, int offset) {
-        return hasTrack(mem, offset) ? PacketIO.readVarString("Track", mem, offset + getValidatedOffset(mem, offset, 6, 14, "Track"), 4096000): null;
+        return PacketIO.readVarString("Track", mem, offset + getValidatedOffset(mem, offset, 6, 14, "Track"), 4096000);
     }
     
     public static float getVolume(MemorySegment mem) {
@@ -101,14 +99,9 @@ public class AmbienceFXAmbientBed {
         return data;
     }
     
-    public static boolean hasTrack(MemorySegment mem, int offset) {
-        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x01) != 0;
-    }
-    
     public static boolean hasStateBindings(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x02) != 0;
+        return (b & 0x01) != 0;
     }
     
     private static int getValidatedOffset(MemorySegment buffer, int base, int slotPosition, int varBlockStart, String fieldName) {
@@ -147,15 +140,13 @@ public class AmbienceFXAmbientBed {
         var varBase = offset + 14;
         var varPos = 0;
         var walkCursor = cursor != null ? cursor : new ReadCursor();
-        String v0 = null;
-        if (hasTrack(mem, offset)) {
-            requireSlot(mem, offset + 6, varPos, "Track");
+        String v0;
+        requireSlot(mem, offset + 6, varPos, "Track");
+        {
             var off = varBase + varPos;
             var sp = VarInt.getWithLength(mem, off);
             v0 = PacketIO.readVarString("Track", mem, off, 0, 4096000, sp);
             varPos += (int) sp + (int) (sp >>> 32);
-        } else {
-            requireSlot(mem, offset + 6, -1, "Track");
         }
         
         StateBinding[] v3 = null;
@@ -190,19 +181,14 @@ public class AmbienceFXAmbientBed {
     public int serialize(@Nonnull MemorySegment mem, int offset) {
         byte nullBits;
         nullBits = 0;
-        if (this.track != null) nullBits |= 0x01;
-        if (this.stateBindings != null) nullBits |= 0x02;
+        if (this.stateBindings != null) nullBits |= 0x01;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
         PacketIO.requireFinite(this.volume, "Volume"); mem.set(PacketIO.PROTO_FLOAT, offset + 1, this.volume);
         mem.set(PacketIO.PROTO_BYTE, offset + 5, (byte) this.transitionSpeed.getValue());
         var varOffset = offset + 14;
-        if (this.track != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 6, varOffset - offset - 14);
-            varOffset += PacketIO.writeVarString(mem, varOffset, this.track, 4096000);
-        } else {
-            mem.set(PacketIO.PROTO_INT, offset + 6, -1);
-        }
+        mem.set(PacketIO.PROTO_INT, offset + 6, varOffset - offset - 14);
+        varOffset += PacketIO.writeVarString(mem, varOffset, this.track, 4096000);
         if (this.stateBindings != null) {
             mem.set(PacketIO.PROTO_INT, offset + 10, varOffset - offset - 14);
             if (stateBindings.length > 4096000) throw ProtocolException.arrayTooLong("StateBindings", stateBindings.length, 4096000);
@@ -221,7 +207,7 @@ public class AmbienceFXAmbientBed {
     }
     public int computeSize() {
         int size = 14;
-        if (track != null) size += PacketIO.stringSize(track);
+        size += PacketIO.stringSize(track);
     if (stateBindings != null) {
         int stateBindingsSize = 0;
 for (var elem : stateBindings) stateBindingsSize += elem.computeSize();

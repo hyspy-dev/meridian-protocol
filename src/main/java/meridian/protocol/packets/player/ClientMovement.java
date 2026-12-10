@@ -23,10 +23,10 @@ public class ClientMovement implements Packet, ToServerPacket {
     public static final int PACKET_ID = 108;
     public static final boolean IS_COMPRESSED = false;
     public static final int NULLABLE_BIT_FIELD_SIZE = 2;
-    public static final int FIXED_BLOCK_SIZE = 117;
+    public static final int FIXED_BLOCK_SIZE = 119;
     public static final int VARIABLE_FIELD_COUNT = 0;
-    public static final int VARIABLE_BLOCK_START = 117;
-    public static final int MAX_SIZE = 117;
+    public static final int VARIABLE_BLOCK_START = 119;
+    public static final int MAX_SIZE = 119;
 
     @Override
     public int getId() {
@@ -84,7 +84,7 @@ public class ClientMovement implements Packet, ToServerPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("ClientMovement", offset, (int) mem.byteSize());
-        long needed = (long) offset + 117;
+        long needed = (long) offset + 119;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("ClientMovement", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -105,7 +105,7 @@ public class ClientMovement implements Packet, ToServerPacket {
     
     @Nullable
     public static HalfFloatPosition getRelativePosition(MemorySegment mem, int offset) {
-        return hasRelativePosition(mem, offset) ? HalfFloatPosition.toObject(mem, offset + 6): null;
+        return hasRelativePosition(mem, offset) ? HalfFloatPosition.toObject(mem, offset + 7): null;
     }
     
     @Nullable
@@ -115,7 +115,7 @@ public class ClientMovement implements Packet, ToServerPacket {
     
     @Nullable
     public static Position getAbsolutePosition(MemorySegment mem, int offset) {
-        return hasAbsolutePosition(mem, offset) ? Position.toObject(mem, offset + 12): null;
+        return hasAbsolutePosition(mem, offset) ? Position.toObject(mem, offset + 13): null;
     }
     
     @Nullable
@@ -125,7 +125,7 @@ public class ClientMovement implements Packet, ToServerPacket {
     
     @Nullable
     public static Direction getBodyOrientation(MemorySegment mem, int offset) {
-        return hasBodyOrientation(mem, offset) ? Direction.toObject(mem, offset + 36): null;
+        return hasBodyOrientation(mem, offset) ? Direction.toObject(mem, offset + 37): null;
     }
     
     @Nullable
@@ -135,7 +135,7 @@ public class ClientMovement implements Packet, ToServerPacket {
     
     @Nullable
     public static Direction getLookOrientation(MemorySegment mem, int offset) {
-        return hasLookOrientation(mem, offset) ? Direction.toObject(mem, offset + 48): null;
+        return hasLookOrientation(mem, offset) ? Direction.toObject(mem, offset + 49): null;
     }
     
     @Nullable
@@ -145,7 +145,7 @@ public class ClientMovement implements Packet, ToServerPacket {
     
     @Nullable
     public static TeleportAck getTeleportAck(MemorySegment mem, int offset) {
-        return hasTeleportAck(mem, offset) ? TeleportAck.toObject(mem, offset + 60): null;
+        return hasTeleportAck(mem, offset) ? TeleportAck.toObject(mem, offset + 61): null;
     }
     
     @Nullable
@@ -155,7 +155,7 @@ public class ClientMovement implements Packet, ToServerPacket {
     
     @Nullable
     public static Position getWishMovement(MemorySegment mem, int offset) {
-        return hasWishMovement(mem, offset) ? Position.toObject(mem, offset + 61): null;
+        return hasWishMovement(mem, offset) ? Position.toObject(mem, offset + 62): null;
     }
     
     @Nullable
@@ -165,7 +165,7 @@ public class ClientMovement implements Packet, ToServerPacket {
     
     @Nullable
     public static Vector3d getVelocity(MemorySegment mem, int offset) {
-        return hasVelocity(mem, offset) ? Vector3d.toObject(mem, offset + 85): null;
+        return hasVelocity(mem, offset) ? Vector3d.toObject(mem, offset + 86): null;
     }
     
     public static int getMountedTo(MemorySegment mem) {
@@ -173,7 +173,7 @@ public class ClientMovement implements Packet, ToServerPacket {
     }
     
     public static int getMountedTo(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 109);
+        return mem.get(PacketIO.PROTO_INT, offset + 110);
     }
     
     @Nullable
@@ -183,7 +183,7 @@ public class ClientMovement implements Packet, ToServerPacket {
     
     @Nullable
     public static MovementStates getRiderMovementStates(MemorySegment mem, int offset) {
-        return hasRiderMovementStates(mem, offset) ? MovementStates.toObject(mem, offset + 113): null;
+        return hasRiderMovementStates(mem, offset) ? MovementStates.toObject(mem, offset + 114): null;
     }
     
     public static boolean hasMovementStates(MemorySegment mem, int offset) {
@@ -251,17 +251,17 @@ public class ClientMovement implements Packet, ToServerPacket {
         requireBounds(mem, offset);
         var result = new ClientMovement(
             hasMovementStates(mem, offset) ? MovementStates.toObject(mem, offset + 2) : null,
-            hasRelativePosition(mem, offset) ? HalfFloatPosition.toObject(mem, offset + 6) : null,
-            hasAbsolutePosition(mem, offset) ? Position.toObject(mem, offset + 12) : null,
-            hasBodyOrientation(mem, offset) ? Direction.toObject(mem, offset + 36) : null,
-            hasLookOrientation(mem, offset) ? Direction.toObject(mem, offset + 48) : null,
-            hasTeleportAck(mem, offset) ? TeleportAck.toObject(mem, offset + 60) : null,
-            hasWishMovement(mem, offset) ? Position.toObject(mem, offset + 61) : null,
-            hasVelocity(mem, offset) ? Vector3d.toObject(mem, offset + 85) : null,
-            mem.get(PacketIO.PROTO_INT, offset + 109),
-            hasRiderMovementStates(mem, offset) ? MovementStates.toObject(mem, offset + 113) : null
+            hasRelativePosition(mem, offset) ? HalfFloatPosition.toObject(mem, offset + 7) : null,
+            hasAbsolutePosition(mem, offset) ? Position.toObject(mem, offset + 13) : null,
+            hasBodyOrientation(mem, offset) ? Direction.toObject(mem, offset + 37) : null,
+            hasLookOrientation(mem, offset) ? Direction.toObject(mem, offset + 49) : null,
+            hasTeleportAck(mem, offset) ? TeleportAck.toObject(mem, offset + 61) : null,
+            hasWishMovement(mem, offset) ? Position.toObject(mem, offset + 62) : null,
+            hasVelocity(mem, offset) ? Vector3d.toObject(mem, offset + 86) : null,
+            mem.get(PacketIO.PROTO_INT, offset + 110),
+            hasRiderMovementStates(mem, offset) ? MovementStates.toObject(mem, offset + 114) : null
         );
-        if (cursor != null) cursor.position = offset + 117;
+        if (cursor != null) cursor.position = offset + 119;
         return result;
     }
     @Override
@@ -284,56 +284,56 @@ public class ClientMovement implements Packet, ToServerPacket {
         if (this.movementStates != null) {
             this.movementStates.serialize(mem, offset + 2);
         } else {
-            mem.asSlice(offset + 2, 4).fill((byte) 0); 
+            mem.asSlice(offset + 2, 5).fill((byte) 0); 
         }
         if (this.relativePosition != null) {
-            this.relativePosition.serialize(mem, offset + 6);
+            this.relativePosition.serialize(mem, offset + 7);
         } else {
-            mem.asSlice(offset + 6, 6).fill((byte) 0); 
+            mem.asSlice(offset + 7, 6).fill((byte) 0); 
         }
         if (this.absolutePosition != null) {
-            this.absolutePosition.serialize(mem, offset + 12);
+            this.absolutePosition.serialize(mem, offset + 13);
         } else {
-            mem.asSlice(offset + 12, 24).fill((byte) 0); 
+            mem.asSlice(offset + 13, 24).fill((byte) 0); 
         }
         if (this.bodyOrientation != null) {
-            this.bodyOrientation.serialize(mem, offset + 36);
+            this.bodyOrientation.serialize(mem, offset + 37);
         } else {
-            mem.asSlice(offset + 36, 12).fill((byte) 0); 
+            mem.asSlice(offset + 37, 12).fill((byte) 0); 
         }
         if (this.lookOrientation != null) {
-            this.lookOrientation.serialize(mem, offset + 48);
+            this.lookOrientation.serialize(mem, offset + 49);
         } else {
-            mem.asSlice(offset + 48, 12).fill((byte) 0); 
+            mem.asSlice(offset + 49, 12).fill((byte) 0); 
         }
         if (this.teleportAck != null) {
-            this.teleportAck.serialize(mem, offset + 60);
+            this.teleportAck.serialize(mem, offset + 61);
         } else {
-            mem.asSlice(offset + 60, 1).fill((byte) 0); 
+            mem.asSlice(offset + 61, 1).fill((byte) 0); 
         }
         if (this.wishMovement != null) {
-            this.wishMovement.serialize(mem, offset + 61);
+            this.wishMovement.serialize(mem, offset + 62);
         } else {
-            mem.asSlice(offset + 61, 24).fill((byte) 0); 
+            mem.asSlice(offset + 62, 24).fill((byte) 0); 
         }
         if (this.velocity != null) {
-            this.velocity.serialize(mem, offset + 85);
+            this.velocity.serialize(mem, offset + 86);
         } else {
-            mem.asSlice(offset + 85, 24).fill((byte) 0); 
+            mem.asSlice(offset + 86, 24).fill((byte) 0); 
         }
-        mem.set(PacketIO.PROTO_INT, offset + 109, this.mountedTo);
+        mem.set(PacketIO.PROTO_INT, offset + 110, this.mountedTo);
         if (this.riderMovementStates != null) {
-            this.riderMovementStates.serialize(mem, offset + 113);
+            this.riderMovementStates.serialize(mem, offset + 114);
         } else {
-            mem.asSlice(offset + 113, 4).fill((byte) 0); 
+            mem.asSlice(offset + 114, 5).fill((byte) 0); 
         }
         
         
     
-       return 117;
+       return 119;
     }
     public int computeSize() {
-        return 117;
+        return 119;
     }
 
     public ClientMovement clone() {

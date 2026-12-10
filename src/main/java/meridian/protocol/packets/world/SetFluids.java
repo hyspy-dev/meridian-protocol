@@ -18,10 +18,10 @@ public class SetFluids implements Packet, ToClientPacket {
     public static final int PACKET_ID = 136;
     public static final boolean IS_COMPRESSED = true;
     public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 13;
+    public static final int FIXED_BLOCK_SIZE = 17;
     public static final int VARIABLE_FIELD_COUNT = 1;
-    public static final int VARIABLE_BLOCK_START = 13;
-    public static final int MAX_SIZE = 4096018;
+    public static final int VARIABLE_BLOCK_START = 17;
+    public static final int MAX_SIZE = 4096022;
 
     @Override
     public int getId() {
@@ -33,6 +33,7 @@ public class SetFluids implements Packet, ToClientPacket {
         return NetworkChannel.Chunks;
     }
 
+    public int chunkGridNetworkId;
     public int x;
     public int y;
     public int z;
@@ -41,7 +42,8 @@ public class SetFluids implements Packet, ToClientPacket {
     public SetFluids() {
     }
 
-    public SetFluids(int x, int y, int z, @Nullable byte[] data) {
+    public SetFluids(int chunkGridNetworkId, int x, int y, int z, @Nullable byte[] data) {
+        this.chunkGridNetworkId = chunkGridNetworkId;
         this.x = x;
         this.y = y;
         this.z = z;
@@ -49,6 +51,7 @@ public class SetFluids implements Packet, ToClientPacket {
     }
 
     public SetFluids(@Nonnull SetFluids other) {
+        this.chunkGridNetworkId = other.chunkGridNetworkId;
         this.x = other.x;
         this.y = other.y;
         this.z = other.z;
@@ -61,8 +64,16 @@ public class SetFluids implements Packet, ToClientPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("SetFluids", offset, (int) mem.byteSize());
-        long needed = (long) offset + 13;
+        long needed = (long) offset + 17;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("SetFluids", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem) {
+        return getChunkGridNetworkId(mem, 0);
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem, int offset) {
+        return mem.get(PacketIO.PROTO_INT, offset + 1);
     }
     
     public static int getX(MemorySegment mem) {
@@ -70,7 +81,7 @@ public class SetFluids implements Packet, ToClientPacket {
     }
     
     public static int getX(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 1);
+        return mem.get(PacketIO.PROTO_INT, offset + 5);
     }
     
     public static int getY(MemorySegment mem) {
@@ -78,7 +89,7 @@ public class SetFluids implements Packet, ToClientPacket {
     }
     
     public static int getY(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 5);
+        return mem.get(PacketIO.PROTO_INT, offset + 9);
     }
     
     public static int getZ(MemorySegment mem) {
@@ -86,7 +97,7 @@ public class SetFluids implements Packet, ToClientPacket {
     }
     
     public static int getZ(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 9);
+        return mem.get(PacketIO.PROTO_INT, offset + 13);
     }
     
     @Nullable
@@ -97,7 +108,7 @@ public class SetFluids implements Packet, ToClientPacket {
     @Nullable
     public static byte[] getData(MemorySegment mem, int offset) {
         if (!hasData(mem, offset)) return null;
-        var off = offset + 13;
+        var off = offset + 17;
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("Data");
         var len = (int) packed;
@@ -133,9 +144,9 @@ public class SetFluids implements Packet, ToClientPacket {
     public static SetFluids toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 13;
+        var varBase = offset + 17;
         var varPos = 0;
-        byte[] v3 = null;
+        byte[] v4 = null;
         if (hasData(mem, offset)) {
             var off = varBase + varPos;
             var packed = VarInt.getWithLength(mem, off);
@@ -145,15 +156,16 @@ public class SetFluids implements Packet, ToClientPacket {
             var lenOffset = (int) (packed >>> 32);
             if (off + lenOffset + len > mem.byteSize()) throw ProtocolException.bufferTooSmall("Data", (int) java.lang.Math.min(off + lenOffset + len, Integer.MAX_VALUE), (int) mem.byteSize());
             off += lenOffset;
-            v3 = new byte[len];
-            MemorySegment.copy(mem, PacketIO.PROTO_BYTE, off, v3, 0, len);
+            v4 = new byte[len];
+            MemorySegment.copy(mem, PacketIO.PROTO_BYTE, off, v4, 0, len);
             varPos = off + len - varBase;
         }
         var result = new SetFluids(
             mem.get(PacketIO.PROTO_INT, offset + 1),
             mem.get(PacketIO.PROTO_INT, offset + 5),
             mem.get(PacketIO.PROTO_INT, offset + 9),
-            v3
+            mem.get(PacketIO.PROTO_INT, offset + 13),
+            v4
         );
         if (cursor != null) cursor.position = varBase + varPos;
         return result;
@@ -165,10 +177,11 @@ public class SetFluids implements Packet, ToClientPacket {
         if (this.data != null) nullBits |= 0x01;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
-        mem.set(PacketIO.PROTO_INT, offset + 1, this.x);
-        mem.set(PacketIO.PROTO_INT, offset + 5, this.y);
-        mem.set(PacketIO.PROTO_INT, offset + 9, this.z);
-        var varOffset = offset + 13;
+        mem.set(PacketIO.PROTO_INT, offset + 1, this.chunkGridNetworkId);
+        mem.set(PacketIO.PROTO_INT, offset + 5, this.x);
+        mem.set(PacketIO.PROTO_INT, offset + 9, this.y);
+        mem.set(PacketIO.PROTO_INT, offset + 13, this.z);
+        var varOffset = offset + 17;
         if (this.data != null) {
             
             if (data.length > 4096000) throw ProtocolException.arrayTooLong("Data", data.length, 4096000);
@@ -181,7 +194,7 @@ public class SetFluids implements Packet, ToClientPacket {
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 13;
+        int size = 17;
         if (data != null) size += VarInt.size(data.length) + data.length * 1;
 
         return size;
@@ -189,6 +202,7 @@ public class SetFluids implements Packet, ToClientPacket {
 
     public SetFluids clone() {
         SetFluids copy = new SetFluids();
+        copy.chunkGridNetworkId = this.chunkGridNetworkId;
         copy.x = this.x;
         copy.y = this.y;
         copy.z = this.z;
@@ -201,12 +215,13 @@ public class SetFluids implements Packet, ToClientPacket {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof SetFluids other)) return false;
-        return this.x == other.x && this.y == other.y && this.z == other.z && java.util.Arrays.equals(this.data, other.data);
+        return this.chunkGridNetworkId == other.chunkGridNetworkId && this.x == other.x && this.y == other.y && this.z == other.z && java.util.Arrays.equals(this.data, other.data);
     }
 
     @Override
     public int hashCode() {
         int result = 1;
+        result = 31 * result + Integer.hashCode(chunkGridNetworkId);
         result = 31 * result + Integer.hashCode(x);
         result = 31 * result + Integer.hashCode(y);
         result = 31 * result + Integer.hashCode(z);

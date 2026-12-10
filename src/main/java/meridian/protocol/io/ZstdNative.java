@@ -6,13 +6,12 @@ import java.lang.invoke.MethodHandle;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.Locale;
 
 /**
  * FFM bindings for libzstd compression library.
  * Loads the native library from classpath resources (same binaries as the client).
  * <p>
- * All target platforms (Linux x64, macOS arm64, Windows x64) are 64-bit,
+ * All target platforms (Linux x64 and arm64, macOS arm64, Windows x64 and arm64) are 64-bit,
  * so size_t is always 8 bytes and mapped to Java long.
  */
 public final class ZstdNative {
@@ -34,27 +33,9 @@ public final class ZstdNative {
         }
         C_SIZE_T = sizeT;
 
-        var osName = System.getProperty("os.name").toLowerCase(Locale.ROOT);
-        var arch = System.getProperty("os.arch").toLowerCase(Locale.ROOT);
-
-        String resourcePath;
-        if (osName.contains("linux")) {
-            if (!"amd64".equals(arch) && !"x86_64".equals(arch)) {
-                throw new UnsupportedOperationException("Unsupported Linux architecture: " + arch);
-            }
-            resourcePath = "/native/linux-x64/libzstd.so";
-        } else if (osName.contains("mac") || osName.contains("darwin")) {
-            if (!"aarch64".equals(arch)) {
-                throw new UnsupportedOperationException("Unsupported macOS architecture: " + arch);
-            }
-            resourcePath = "/native/osx-arm64/libzstd.dylib";
-        } else if (osName.contains("win")) {
-            if (!"amd64".equals(arch) && !"x86_64".equals(arch)) {
-                throw new UnsupportedOperationException("Unsupported Windows architecture: " + arch);
-            }
-            resourcePath = "/native/win-x64/zstd.dll";
-        } else {
-            throw new UnsupportedOperationException("Unsupported OS: " + osName);
+        var resourcePath = ZstdPlatform.nativeResourcePath();
+        if (resourcePath == null) {
+            throw new UnsupportedOperationException("Unsupported platform: " + System.getProperty("os.name") + " " + System.getProperty("os.arch"));
         }
 
         try (var stream = ZstdNative.class.getResourceAsStream(resourcePath)) {

@@ -18,14 +18,14 @@ public class BuilderToolState {
     public static final int VARIABLE_BLOCK_START = 10;
     public static final int MAX_SIZE = 1677721600;
 
-    @Nullable public String id;
+    @Nonnull public String id = "";
     public boolean isBrush;
     @Nullable public BuilderToolArg[] args;
 
     public BuilderToolState() {
     }
 
-    public BuilderToolState(@Nullable String id, boolean isBrush, @Nullable BuilderToolArg[] args) {
+    public BuilderToolState(@Nonnull String id, boolean isBrush, @Nullable BuilderToolArg[] args) {
         this.id = id;
         this.isBrush = isBrush;
         this.args = args;
@@ -47,14 +47,12 @@ public class BuilderToolState {
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("BuilderToolState", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
-    @Nullable
     public static String getId(MemorySegment mem) {
         return getId(mem, 0);
     }
     
-    @Nullable
     public static String getId(MemorySegment mem, int offset) {
-        return hasId(mem, offset) ? PacketIO.readVarString("Id", mem, offset + getValidatedOffset(mem, offset, 2, 10, "Id"), 4096000): null;
+        return PacketIO.readVarString("Id", mem, offset + getValidatedOffset(mem, offset, 2, 10, "Id"), 4096000);
     }
     
     public static boolean getIsBrush(MemorySegment mem) {
@@ -90,14 +88,9 @@ public class BuilderToolState {
         return data;
     }
     
-    public static boolean hasId(MemorySegment mem, int offset) {
-        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x01) != 0;
-    }
-    
     public static boolean hasArgs(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x02) != 0;
+        return (b & 0x01) != 0;
     }
     
     private static int getValidatedOffset(MemorySegment buffer, int base, int slotPosition, int varBlockStart, String fieldName) {
@@ -136,15 +129,13 @@ public class BuilderToolState {
         var varBase = offset + 10;
         var varPos = 0;
         var walkCursor = cursor != null ? cursor : new ReadCursor();
-        String v0 = null;
-        if (hasId(mem, offset)) {
-            requireSlot(mem, offset + 2, varPos, "Id");
+        String v0;
+        requireSlot(mem, offset + 2, varPos, "Id");
+        {
             var off = varBase + varPos;
             var sp = VarInt.getWithLength(mem, off);
             v0 = PacketIO.readVarString("Id", mem, off, 0, 4096000, sp);
             varPos += (int) sp + (int) (sp >>> 32);
-        } else {
-            requireSlot(mem, offset + 2, -1, "Id");
         }
         
         BuilderToolArg[] v2 = null;
@@ -178,18 +169,13 @@ public class BuilderToolState {
     public int serialize(@Nonnull MemorySegment mem, int offset) {
         byte nullBits;
         nullBits = 0;
-        if (this.id != null) nullBits |= 0x01;
-        if (this.args != null) nullBits |= 0x02;
+        if (this.args != null) nullBits |= 0x01;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
         mem.set(PacketIO.PROTO_BOOL, offset + 1, this.isBrush);
         var varOffset = offset + 10;
-        if (this.id != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 2, varOffset - offset - 10);
-            varOffset += PacketIO.writeVarString(mem, varOffset, this.id, 4096000);
-        } else {
-            mem.set(PacketIO.PROTO_INT, offset + 2, -1);
-        }
+        mem.set(PacketIO.PROTO_INT, offset + 2, varOffset - offset - 10);
+        varOffset += PacketIO.writeVarString(mem, varOffset, this.id, 4096000);
         if (this.args != null) {
             mem.set(PacketIO.PROTO_INT, offset + 6, varOffset - offset - 10);
             if (args.length > 4096000) throw ProtocolException.arrayTooLong("Args", args.length, 4096000);
@@ -208,7 +194,7 @@ public class BuilderToolState {
     }
     public int computeSize() {
         int size = 10;
-        if (id != null) size += PacketIO.stringSize(id);
+        size += PacketIO.stringSize(id);
     if (args != null) {
         int argsSize = 0;
 for (var elem : args) argsSize += elem.computeSize();

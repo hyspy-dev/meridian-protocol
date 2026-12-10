@@ -13,10 +13,10 @@ import meridian.protocol.io.VarInt;
 
 public class MovementStates {
     public static final int NULLABLE_BIT_FIELD_SIZE = 0;
-    public static final int FIXED_BLOCK_SIZE = 4;
+    public static final int FIXED_BLOCK_SIZE = 5;
     public static final int VARIABLE_FIELD_COUNT = 0;
-    public static final int VARIABLE_BLOCK_START = 4;
-    public static final int MAX_SIZE = 4;
+    public static final int VARIABLE_BLOCK_START = 5;
+    public static final int MAX_SIZE = 5;
 
     public boolean idle;
     public boolean horizontalIdle;
@@ -41,12 +41,15 @@ public class MovementStates {
     public boolean sitting;
     public boolean gliding;
     public boolean sleeping;
+    public boolean passenger;
+    public boolean turningLeft;
+    public boolean turningRight;
     public byte extraJumpsUsed;
 
     public MovementStates() {
     }
 
-    public MovementStates(boolean idle, boolean horizontalIdle, boolean jumping, boolean flying, boolean walking, boolean running, boolean sprinting, boolean crouching, boolean forcedCrouching, boolean falling, boolean fallingFar, boolean climbing, boolean inFluid, boolean swimming, boolean swimJumping, boolean onGround, boolean mantling, boolean sliding, boolean mounting, boolean rolling, boolean sitting, boolean gliding, boolean sleeping, byte extraJumpsUsed) {
+    public MovementStates(boolean idle, boolean horizontalIdle, boolean jumping, boolean flying, boolean walking, boolean running, boolean sprinting, boolean crouching, boolean forcedCrouching, boolean falling, boolean fallingFar, boolean climbing, boolean inFluid, boolean swimming, boolean swimJumping, boolean onGround, boolean mantling, boolean sliding, boolean mounting, boolean rolling, boolean sitting, boolean gliding, boolean sleeping, boolean passenger, boolean turningLeft, boolean turningRight, byte extraJumpsUsed) {
         this.idle = idle;
         this.horizontalIdle = horizontalIdle;
         this.jumping = jumping;
@@ -70,6 +73,9 @@ public class MovementStates {
         this.sitting = sitting;
         this.gliding = gliding;
         this.sleeping = sleeping;
+        this.passenger = passenger;
+        this.turningLeft = turningLeft;
+        this.turningRight = turningRight;
         this.extraJumpsUsed = extraJumpsUsed;
     }
 
@@ -97,6 +103,9 @@ public class MovementStates {
         this.sitting = other.sitting;
         this.gliding = other.gliding;
         this.sleeping = other.sleeping;
+        this.passenger = other.passenger;
+        this.turningLeft = other.turningLeft;
+        this.turningRight = other.turningRight;
         this.extraJumpsUsed = other.extraJumpsUsed;
     }
 
@@ -106,7 +115,7 @@ public class MovementStates {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("MovementStates", offset, (int) mem.byteSize());
-        long needed = (long) offset + 4;
+        long needed = (long) offset + 5;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("MovementStates", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -294,12 +303,36 @@ public class MovementStates {
         return (mem.get(PacketIO.PROTO_BYTE, offset + 2) & 0x40) != 0;
     }
     
+    public static boolean getPassenger(MemorySegment mem) {
+        return getPassenger(mem, 0);
+    }
+    
+    public static boolean getPassenger(MemorySegment mem, int offset) {
+        return (mem.get(PacketIO.PROTO_BYTE, offset + 2) & 0x80) != 0;
+    }
+    
+    public static boolean getTurningLeft(MemorySegment mem) {
+        return getTurningLeft(mem, 0);
+    }
+    
+    public static boolean getTurningLeft(MemorySegment mem, int offset) {
+        return (mem.get(PacketIO.PROTO_BYTE, offset + 3) & 0x01) != 0;
+    }
+    
+    public static boolean getTurningRight(MemorySegment mem) {
+        return getTurningRight(mem, 0);
+    }
+    
+    public static boolean getTurningRight(MemorySegment mem, int offset) {
+        return (mem.get(PacketIO.PROTO_BYTE, offset + 3) & 0x02) != 0;
+    }
+    
     public static byte getExtraJumpsUsed(MemorySegment mem) {
         return getExtraJumpsUsed(mem, 0);
     }
     
     public static byte getExtraJumpsUsed(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_BYTE, offset + 3);
+        return mem.get(PacketIO.PROTO_BYTE, offset + 4);
     }
     
     
@@ -346,9 +379,12 @@ public class MovementStates {
             (mem.get(PacketIO.PROTO_BYTE, offset + 2) & 0x10) != 0,
             (mem.get(PacketIO.PROTO_BYTE, offset + 2) & 0x20) != 0,
             (mem.get(PacketIO.PROTO_BYTE, offset + 2) & 0x40) != 0,
-            mem.get(PacketIO.PROTO_BYTE, offset + 3)
+            (mem.get(PacketIO.PROTO_BYTE, offset + 2) & 0x80) != 0,
+            (mem.get(PacketIO.PROTO_BYTE, offset + 3) & 0x01) != 0,
+            (mem.get(PacketIO.PROTO_BYTE, offset + 3) & 0x02) != 0,
+            mem.get(PacketIO.PROTO_BYTE, offset + 4)
         );
-        if (cursor != null) cursor.position = offset + 4;
+        if (cursor != null) cursor.position = offset + 5;
         return result;
     }
     public int serialize(@Nonnull MemorySegment mem, int offset) {
@@ -381,15 +417,20 @@ public class MovementStates {
         if (this.sitting) boolBits0_2 |= 0x10;
         if (this.gliding) boolBits0_2 |= 0x20;
         if (this.sleeping) boolBits0_2 |= 0x40;
+        if (this.passenger) boolBits0_2 |= 0x80;
         mem.set(PacketIO.PROTO_BYTE, offset + 0 + 2, boolBits0_2);
-        mem.set(PacketIO.PROTO_BYTE, offset + 3, this.extraJumpsUsed);
+        byte boolBits0_3 = 0;
+        if (this.turningLeft) boolBits0_3 |= 0x01;
+        if (this.turningRight) boolBits0_3 |= 0x02;
+        mem.set(PacketIO.PROTO_BYTE, offset + 0 + 3, boolBits0_3);
+        mem.set(PacketIO.PROTO_BYTE, offset + 4, this.extraJumpsUsed);
         
         
     
-       return 4;
+       return 5;
     }
     public int computeSize() {
-        return 4;
+        return 5;
     }
 
     public MovementStates clone() {
@@ -417,6 +458,9 @@ public class MovementStates {
         copy.sitting = this.sitting;
         copy.gliding = this.gliding;
         copy.sleeping = this.sleeping;
+        copy.passenger = this.passenger;
+        copy.turningLeft = this.turningLeft;
+        copy.turningRight = this.turningRight;
         copy.extraJumpsUsed = this.extraJumpsUsed;
         return copy;
     }
@@ -426,12 +470,12 @@ public class MovementStates {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof MovementStates other)) return false;
-        return this.idle == other.idle && this.horizontalIdle == other.horizontalIdle && this.jumping == other.jumping && this.flying == other.flying && this.walking == other.walking && this.running == other.running && this.sprinting == other.sprinting && this.crouching == other.crouching && this.forcedCrouching == other.forcedCrouching && this.falling == other.falling && this.fallingFar == other.fallingFar && this.climbing == other.climbing && this.inFluid == other.inFluid && this.swimming == other.swimming && this.swimJumping == other.swimJumping && this.onGround == other.onGround && this.mantling == other.mantling && this.sliding == other.sliding && this.mounting == other.mounting && this.rolling == other.rolling && this.sitting == other.sitting && this.gliding == other.gliding && this.sleeping == other.sleeping && this.extraJumpsUsed == other.extraJumpsUsed;
+        return this.idle == other.idle && this.horizontalIdle == other.horizontalIdle && this.jumping == other.jumping && this.flying == other.flying && this.walking == other.walking && this.running == other.running && this.sprinting == other.sprinting && this.crouching == other.crouching && this.forcedCrouching == other.forcedCrouching && this.falling == other.falling && this.fallingFar == other.fallingFar && this.climbing == other.climbing && this.inFluid == other.inFluid && this.swimming == other.swimming && this.swimJumping == other.swimJumping && this.onGround == other.onGround && this.mantling == other.mantling && this.sliding == other.sliding && this.mounting == other.mounting && this.rolling == other.rolling && this.sitting == other.sitting && this.gliding == other.gliding && this.sleeping == other.sleeping && this.passenger == other.passenger && this.turningLeft == other.turningLeft && this.turningRight == other.turningRight && this.extraJumpsUsed == other.extraJumpsUsed;
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(idle, horizontalIdle, jumping, flying, walking, running, sprinting, crouching, forcedCrouching, falling, fallingFar, climbing, inFluid, swimming, swimJumping, onGround, mantling, sliding, mounting, rolling, sitting, gliding, sleeping, extraJumpsUsed);
+        return java.util.Objects.hash(idle, horizontalIdle, jumping, flying, walking, running, sprinting, crouching, forcedCrouching, falling, fallingFar, climbing, inFluid, swimming, swimJumping, onGround, mantling, sliding, mounting, rolling, sitting, gliding, sleeping, passenger, turningLeft, turningRight, extraJumpsUsed);
     }
 
 }

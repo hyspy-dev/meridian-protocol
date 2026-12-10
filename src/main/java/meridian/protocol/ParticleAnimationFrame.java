@@ -13,12 +13,12 @@ import meridian.protocol.io.VarInt;
 
 public class ParticleAnimationFrame {
     public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 58;
+    public static final int FIXED_BLOCK_SIZE = 52;
     public static final int VARIABLE_FIELD_COUNT = 0;
-    public static final int VARIABLE_BLOCK_START = 58;
-    public static final int MAX_SIZE = 58;
+    public static final int VARIABLE_BLOCK_START = 52;
+    public static final int MAX_SIZE = 52;
 
-    @Nullable public Range frameIndex;
+    @Nullable public Rangeb frameIndex;
     @Nullable public RangeVector2f scale;
     @Nullable public RangeVector3f rotation;
     @Nullable public Color color;
@@ -27,7 +27,7 @@ public class ParticleAnimationFrame {
     public ParticleAnimationFrame() {
     }
 
-    public ParticleAnimationFrame(@Nullable Range frameIndex, @Nullable RangeVector2f scale, @Nullable RangeVector3f rotation, @Nullable Color color, float opacity) {
+    public ParticleAnimationFrame(@Nullable Rangeb frameIndex, @Nullable RangeVector2f scale, @Nullable RangeVector3f rotation, @Nullable Color color, float opacity) {
         this.frameIndex = frameIndex;
         this.scale = scale;
         this.rotation = rotation;
@@ -49,18 +49,18 @@ public class ParticleAnimationFrame {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("ParticleAnimationFrame", offset, (int) mem.byteSize());
-        long needed = (long) offset + 58;
+        long needed = (long) offset + 52;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("ParticleAnimationFrame", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
     @Nullable
-    public static Range getFrameIndex(MemorySegment mem) {
+    public static Rangeb getFrameIndex(MemorySegment mem) {
         return getFrameIndex(mem, 0);
     }
     
     @Nullable
-    public static Range getFrameIndex(MemorySegment mem, int offset) {
-        return hasFrameIndex(mem, offset) ? Range.toObject(mem, offset + 1): null;
+    public static Rangeb getFrameIndex(MemorySegment mem, int offset) {
+        return hasFrameIndex(mem, offset) ? Rangeb.toObject(mem, offset + 1): null;
     }
     
     @Nullable
@@ -70,7 +70,7 @@ public class ParticleAnimationFrame {
     
     @Nullable
     public static RangeVector2f getScale(MemorySegment mem, int offset) {
-        return hasScale(mem, offset) ? RangeVector2f.toObject(mem, offset + 9): null;
+        return hasScale(mem, offset) ? RangeVector2f.toObject(mem, offset + 3): null;
     }
     
     @Nullable
@@ -80,7 +80,7 @@ public class ParticleAnimationFrame {
     
     @Nullable
     public static RangeVector3f getRotation(MemorySegment mem, int offset) {
-        return hasRotation(mem, offset) ? RangeVector3f.toObject(mem, offset + 26): null;
+        return hasRotation(mem, offset) ? RangeVector3f.toObject(mem, offset + 20): null;
     }
     
     @Nullable
@@ -90,7 +90,7 @@ public class ParticleAnimationFrame {
     
     @Nullable
     public static Color getColor(MemorySegment mem, int offset) {
-        return hasColor(mem, offset) ? Color.toObject(mem, offset + 51): null;
+        return hasColor(mem, offset) ? Color.toObject(mem, offset + 45): null;
     }
     
     public static float getOpacity(MemorySegment mem) {
@@ -98,7 +98,7 @@ public class ParticleAnimationFrame {
     }
     
     public static float getOpacity(MemorySegment mem, int offset) {
-        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 54), "Opacity");
+        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 48), "Opacity");
     }
     
     public static boolean hasFrameIndex(MemorySegment mem, int offset) {
@@ -140,13 +140,13 @@ public class ParticleAnimationFrame {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
         var result = new ParticleAnimationFrame(
-            hasFrameIndex(mem, offset) ? Range.toObject(mem, offset + 1) : null,
-            hasScale(mem, offset) ? RangeVector2f.toObject(mem, offset + 9) : null,
-            hasRotation(mem, offset) ? RangeVector3f.toObject(mem, offset + 26) : null,
-            hasColor(mem, offset) ? Color.toObject(mem, offset + 51) : null,
-            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 54), "Opacity")
+            hasFrameIndex(mem, offset) ? Rangeb.toObject(mem, offset + 1) : null,
+            hasScale(mem, offset) ? RangeVector2f.toObject(mem, offset + 3) : null,
+            hasRotation(mem, offset) ? RangeVector3f.toObject(mem, offset + 20) : null,
+            hasColor(mem, offset) ? Color.toObject(mem, offset + 45) : null,
+            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 48), "Opacity")
         );
-        if (cursor != null) cursor.position = offset + 58;
+        if (cursor != null) cursor.position = offset + 52;
         return result;
     }
     public int serialize(@Nonnull MemorySegment mem, int offset) {
@@ -161,31 +161,31 @@ public class ParticleAnimationFrame {
         if (this.frameIndex != null) {
             this.frameIndex.serialize(mem, offset + 1);
         } else {
-            mem.asSlice(offset + 1, 8).fill((byte) 0); 
+            mem.asSlice(offset + 1, 2).fill((byte) 0); 
         }
         if (this.scale != null) {
-            this.scale.serialize(mem, offset + 9);
+            this.scale.serialize(mem, offset + 3);
         } else {
-            mem.asSlice(offset + 9, 17).fill((byte) 0); 
+            mem.asSlice(offset + 3, 17).fill((byte) 0); 
         }
         if (this.rotation != null) {
-            this.rotation.serialize(mem, offset + 26);
+            this.rotation.serialize(mem, offset + 20);
         } else {
-            mem.asSlice(offset + 26, 25).fill((byte) 0); 
+            mem.asSlice(offset + 20, 25).fill((byte) 0); 
         }
         if (this.color != null) {
-            this.color.serialize(mem, offset + 51);
+            this.color.serialize(mem, offset + 45);
         } else {
-            mem.asSlice(offset + 51, 3).fill((byte) 0); 
+            mem.asSlice(offset + 45, 3).fill((byte) 0); 
         }
-        PacketIO.requireFinite(this.opacity, "Opacity"); mem.set(PacketIO.PROTO_FLOAT, offset + 54, this.opacity);
+        PacketIO.requireFinite(this.opacity, "Opacity"); mem.set(PacketIO.PROTO_FLOAT, offset + 48, this.opacity);
         
         
     
-       return 58;
+       return 52;
     }
     public int computeSize() {
-        return 58;
+        return 52;
     }
 
     public ParticleAnimationFrame clone() {

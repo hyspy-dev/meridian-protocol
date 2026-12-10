@@ -9,14 +9,15 @@ import meridian.protocol.io.PacketIO;
 import meridian.protocol.io.ProtocolException;
 import meridian.protocol.io.ReadCursor;
 import meridian.protocol.io.VarInt;
+import meridian.protocol.Color;
 import java.util.UUID;
 
 public class ServerPlayerListPlayer {
     public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 42;
+    public static final int FIXED_BLOCK_SIZE = 45;
     public static final int VARIABLE_FIELD_COUNT = 1;
-    public static final int VARIABLE_BLOCK_START = 42;
-    public static final int MAX_SIZE = 16384047;
+    public static final int VARIABLE_BLOCK_START = 45;
+    public static final int MAX_SIZE = 16384050;
 
     @Nonnull public java.util.UUID uuid = new java.util.UUID(0L, 0L);
     @Nullable public String username;
@@ -24,17 +25,19 @@ public class ServerPlayerListPlayer {
     public int ping;
     public boolean spectating;
     @Nullable public Integer livesRemaining;
+    @Nullable public Color nameColor;
 
     public ServerPlayerListPlayer() {
     }
 
-    public ServerPlayerListPlayer(@Nonnull java.util.UUID uuid, @Nullable String username, @Nullable java.util.UUID worldUuid, int ping, boolean spectating, @Nullable Integer livesRemaining) {
+    public ServerPlayerListPlayer(@Nonnull java.util.UUID uuid, @Nullable String username, @Nullable java.util.UUID worldUuid, int ping, boolean spectating, @Nullable Integer livesRemaining, @Nullable Color nameColor) {
         this.uuid = uuid;
         this.username = username;
         this.worldUuid = worldUuid;
         this.ping = ping;
         this.spectating = spectating;
         this.livesRemaining = livesRemaining;
+        this.nameColor = nameColor;
     }
 
     public ServerPlayerListPlayer(@Nonnull ServerPlayerListPlayer other) {
@@ -44,6 +47,7 @@ public class ServerPlayerListPlayer {
         this.ping = other.ping;
         this.spectating = other.spectating;
         this.livesRemaining = other.livesRemaining;
+        this.nameColor = other.nameColor;
     }
 
     /**
@@ -52,7 +56,7 @@ public class ServerPlayerListPlayer {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("ServerPlayerListPlayer", offset, (int) mem.byteSize());
-        long needed = (long) offset + 42;
+        long needed = (long) offset + 45;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("ServerPlayerListPlayer", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -71,7 +75,7 @@ public class ServerPlayerListPlayer {
     
     @Nullable
     public static String getUsername(MemorySegment mem, int offset) {
-        return hasUsername(mem, offset) ? PacketIO.readVarString("Username", mem, offset + 42, 4096000): null;
+        return hasUsername(mem, offset) ? PacketIO.readVarString("Username", mem, offset + 45, 4096000): null;
     }
     
     @Nullable
@@ -110,6 +114,16 @@ public class ServerPlayerListPlayer {
         return hasLivesRemaining(mem, offset) ? mem.get(PacketIO.PROTO_INT, offset + 38): null;
     }
     
+    @Nullable
+    public static Color getNameColor(MemorySegment mem) {
+        return getNameColor(mem, 0);
+    }
+    
+    @Nullable
+    public static Color getNameColor(MemorySegment mem, int offset) {
+        return hasNameColor(mem, offset) ? Color.toObject(mem, offset + 42): null;
+    }
+    
     public static boolean hasWorldUuid(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x01) != 0;
@@ -120,9 +134,14 @@ public class ServerPlayerListPlayer {
         return (b & 0x02) != 0;
     }
     
-    public static boolean hasUsername(MemorySegment mem, int offset) {
+    public static boolean hasNameColor(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x04) != 0;
+    }
+    
+    public static boolean hasUsername(MemorySegment mem, int offset) {
+        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
+        return (b & 0x08) != 0;
     }
     
     
@@ -143,7 +162,7 @@ public class ServerPlayerListPlayer {
     public static ServerPlayerListPlayer toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 42;
+        var varBase = offset + 45;
         var varPos = 0;
         String v1 = null;
         if (hasUsername(mem, offset)) {
@@ -158,7 +177,8 @@ public class ServerPlayerListPlayer {
             hasWorldUuid(mem, offset) ? PacketIO.readUUID(mem, offset + 17) : null,
             mem.get(PacketIO.PROTO_INT, offset + 33),
             mem.get(PacketIO.PROTO_BOOL, offset + 37),
-            hasLivesRemaining(mem, offset) ? mem.get(PacketIO.PROTO_INT, offset + 38) : null
+            hasLivesRemaining(mem, offset) ? mem.get(PacketIO.PROTO_INT, offset + 38) : null,
+            hasNameColor(mem, offset) ? Color.toObject(mem, offset + 42) : null
         );
         if (cursor != null) cursor.position = varBase + varPos;
         return result;
@@ -168,7 +188,8 @@ public class ServerPlayerListPlayer {
         nullBits = 0;
         if (this.worldUuid != null) nullBits |= 0x01;
         if (this.livesRemaining != null) nullBits |= 0x02;
-        if (this.username != null) nullBits |= 0x04;
+        if (this.nameColor != null) nullBits |= 0x04;
+        if (this.username != null) nullBits |= 0x08;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
         PacketIO.writeUUID(mem, offset + 1, this.uuid);
@@ -184,7 +205,12 @@ public class ServerPlayerListPlayer {
         } else {
             mem.asSlice(offset + 38, 4).fill((byte) 0); 
         }
-        var varOffset = offset + 42;
+        if (this.nameColor != null) {
+            this.nameColor.serialize(mem, offset + 42);
+        } else {
+            mem.asSlice(offset + 42, 3).fill((byte) 0); 
+        }
+        var varOffset = offset + 45;
         if (this.username != null) {
             
             varOffset += PacketIO.writeVarString(mem, varOffset, this.username, 4096000);
@@ -193,7 +219,7 @@ public class ServerPlayerListPlayer {
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 42;
+        int size = 45;
         if (username != null) size += PacketIO.stringSize(username);
 
         return size;
@@ -207,6 +233,7 @@ public class ServerPlayerListPlayer {
         copy.ping = this.ping;
         copy.spectating = this.spectating;
         copy.livesRemaining = this.livesRemaining;
+        copy.nameColor = this.nameColor != null ? this.nameColor.clone() : null;
         return copy;
     }
 
@@ -215,12 +242,12 @@ public class ServerPlayerListPlayer {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof ServerPlayerListPlayer other)) return false;
-        return java.util.Objects.equals(this.uuid, other.uuid) && java.util.Objects.equals(this.username, other.username) && java.util.Objects.equals(this.worldUuid, other.worldUuid) && this.ping == other.ping && this.spectating == other.spectating && java.util.Objects.equals(this.livesRemaining, other.livesRemaining);
+        return java.util.Objects.equals(this.uuid, other.uuid) && java.util.Objects.equals(this.username, other.username) && java.util.Objects.equals(this.worldUuid, other.worldUuid) && this.ping == other.ping && this.spectating == other.spectating && java.util.Objects.equals(this.livesRemaining, other.livesRemaining) && java.util.Objects.equals(this.nameColor, other.nameColor);
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(uuid, username, worldUuid, ping, spectating, livesRemaining);
+        return java.util.Objects.hash(uuid, username, worldUuid, ping, spectating, livesRemaining, nameColor);
     }
 
 }

@@ -16,7 +16,7 @@ public class ParticleSpawner {
     public static final int FIXED_BLOCK_SIZE = 130;
     public static final int VARIABLE_FIELD_COUNT = 4;
     public static final int VARIABLE_BLOCK_START = 146;
-    public static final int MAX_SIZE = 651264347;
+    public static final int MAX_SIZE = 626688335;
 
     @Nullable public String id;
     @Nullable public Particle particle;

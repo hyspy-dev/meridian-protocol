@@ -18,7 +18,7 @@ public class SubCategoryDefinition {
     public static final int VARIABLE_BLOCK_START = 17;
     public static final int MAX_SIZE = 49152032;
 
-    @Nullable public String id;
+    @Nonnull public String id = "";
     @Nullable public String name;
     @Nullable public String description;
     public int order;
@@ -26,7 +26,7 @@ public class SubCategoryDefinition {
     public SubCategoryDefinition() {
     }
 
-    public SubCategoryDefinition(@Nullable String id, @Nullable String name, @Nullable String description, int order) {
+    public SubCategoryDefinition(@Nonnull String id, @Nullable String name, @Nullable String description, int order) {
         this.id = id;
         this.name = name;
         this.description = description;
@@ -50,14 +50,12 @@ public class SubCategoryDefinition {
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("SubCategoryDefinition", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
-    @Nullable
     public static String getId(MemorySegment mem) {
         return getId(mem, 0);
     }
     
-    @Nullable
     public static String getId(MemorySegment mem, int offset) {
-        return hasId(mem, offset) ? PacketIO.readVarString("Id", mem, offset + getValidatedOffset(mem, offset, 5, 17, "Id"), 4096000): null;
+        return PacketIO.readVarString("Id", mem, offset + getValidatedOffset(mem, offset, 5, 17, "Id"), 4096000);
     }
     
     @Nullable
@@ -88,19 +86,14 @@ public class SubCategoryDefinition {
         return mem.get(PacketIO.PROTO_INT, offset + 1);
     }
     
-    public static boolean hasId(MemorySegment mem, int offset) {
+    public static boolean hasName(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x01) != 0;
     }
     
-    public static boolean hasName(MemorySegment mem, int offset) {
-        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x02) != 0;
-    }
-    
     public static boolean hasDescription(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x04) != 0;
+        return (b & 0x02) != 0;
     }
     
     private static int getValidatedOffset(MemorySegment buffer, int base, int slotPosition, int varBlockStart, String fieldName) {
@@ -138,15 +131,13 @@ public class SubCategoryDefinition {
         requireBounds(mem, offset);
         var varBase = offset + 17;
         var varPos = 0;
-        String v0 = null;
-        if (hasId(mem, offset)) {
-            requireSlot(mem, offset + 5, varPos, "Id");
+        String v0;
+        requireSlot(mem, offset + 5, varPos, "Id");
+        {
             var off = varBase + varPos;
             var sp = VarInt.getWithLength(mem, off);
             v0 = PacketIO.readVarString("Id", mem, off, 0, 4096000, sp);
             varPos += (int) sp + (int) (sp >>> 32);
-        } else {
-            requireSlot(mem, offset + 5, -1, "Id");
         }
         
         String v1 = null;
@@ -182,19 +173,14 @@ public class SubCategoryDefinition {
     public int serialize(@Nonnull MemorySegment mem, int offset) {
         byte nullBits;
         nullBits = 0;
-        if (this.id != null) nullBits |= 0x01;
-        if (this.name != null) nullBits |= 0x02;
-        if (this.description != null) nullBits |= 0x04;
+        if (this.name != null) nullBits |= 0x01;
+        if (this.description != null) nullBits |= 0x02;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
         mem.set(PacketIO.PROTO_INT, offset + 1, this.order);
         var varOffset = offset + 17;
-        if (this.id != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 5, varOffset - offset - 17);
-            varOffset += PacketIO.writeVarString(mem, varOffset, this.id, 4096000);
-        } else {
-            mem.set(PacketIO.PROTO_INT, offset + 5, -1);
-        }
+        mem.set(PacketIO.PROTO_INT, offset + 5, varOffset - offset - 17);
+        varOffset += PacketIO.writeVarString(mem, varOffset, this.id, 4096000);
         if (this.name != null) {
             mem.set(PacketIO.PROTO_INT, offset + 9, varOffset - offset - 17);
             varOffset += PacketIO.writeVarString(mem, varOffset, this.name, 4096000);
@@ -212,7 +198,7 @@ public class SubCategoryDefinition {
     }
     public int computeSize() {
         int size = 17;
-        if (id != null) size += PacketIO.stringSize(id);
+        size += PacketIO.stringSize(id);
     if (name != null) size += PacketIO.stringSize(name);
     if (description != null) size += PacketIO.stringSize(description);
 

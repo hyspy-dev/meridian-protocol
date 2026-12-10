@@ -10,6 +10,7 @@ import meridian.protocol.io.ProtocolException;
 import meridian.protocol.io.ReadCursor;
 import meridian.protocol.io.VarInt;
 import meridian.protocol.ForkedChainId;
+import meridian.protocol.InputActionTrigger;
 import meridian.protocol.InteractionChainData;
 import meridian.protocol.InteractionState;
 import meridian.protocol.InteractionSyncData;
@@ -17,9 +18,9 @@ import meridian.protocol.InteractionType;
 
 public class SyncInteractionChain {
     public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 32;
-    public static final int VARIABLE_FIELD_COUNT = 7;
-    public static final int VARIABLE_BLOCK_START = 60;
+    public static final int FIXED_BLOCK_SIZE = 33;
+    public static final int VARIABLE_FIELD_COUNT = 8;
+    public static final int VARIABLE_BLOCK_START = 65;
     public static final int MAX_SIZE = 1677721600;
 
     public int activeHotbarSlot;
@@ -40,11 +41,13 @@ public class SyncInteractionChain {
     @Nullable public SyncInteractionChain[] newForks;
     public int operationBaseIndex;
     @Nullable public InteractionSyncData[] interactionData;
+    @Nullable public String inputActionId;
+    @Nonnull public InputActionTrigger inputActionTrigger = InputActionTrigger.Started;
 
     public SyncInteractionChain() {
     }
 
-    public SyncInteractionChain(int activeHotbarSlot, int activeUtilitySlot, int activeToolsSlot, @Nullable String itemInHandId, @Nullable String utilityItemId, @Nullable String toolsItemId, boolean initial, boolean desync, int overrideRootInteraction, @Nonnull InteractionType interactionType, int equipSlot, int chainId, @Nullable ForkedChainId forkedId, @Nullable InteractionChainData data, @Nonnull InteractionState state, @Nullable SyncInteractionChain[] newForks, int operationBaseIndex, @Nullable InteractionSyncData[] interactionData) {
+    public SyncInteractionChain(int activeHotbarSlot, int activeUtilitySlot, int activeToolsSlot, @Nullable String itemInHandId, @Nullable String utilityItemId, @Nullable String toolsItemId, boolean initial, boolean desync, int overrideRootInteraction, @Nonnull InteractionType interactionType, int equipSlot, int chainId, @Nullable ForkedChainId forkedId, @Nullable InteractionChainData data, @Nonnull InteractionState state, @Nullable SyncInteractionChain[] newForks, int operationBaseIndex, @Nullable InteractionSyncData[] interactionData, @Nullable String inputActionId, @Nonnull InputActionTrigger inputActionTrigger) {
         this.activeHotbarSlot = activeHotbarSlot;
         this.activeUtilitySlot = activeUtilitySlot;
         this.activeToolsSlot = activeToolsSlot;
@@ -63,6 +66,8 @@ public class SyncInteractionChain {
         this.newForks = newForks;
         this.operationBaseIndex = operationBaseIndex;
         this.interactionData = interactionData;
+        this.inputActionId = inputActionId;
+        this.inputActionTrigger = inputActionTrigger;
     }
 
     public SyncInteractionChain(@Nonnull SyncInteractionChain other) {
@@ -84,6 +89,8 @@ public class SyncInteractionChain {
         this.newForks = other.newForks;
         this.operationBaseIndex = other.operationBaseIndex;
         this.interactionData = other.interactionData;
+        this.inputActionId = other.inputActionId;
+        this.inputActionTrigger = other.inputActionTrigger;
     }
 
     /**
@@ -92,7 +99,7 @@ public class SyncInteractionChain {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("SyncInteractionChain", offset, (int) mem.byteSize());
-        long needed = (long) offset + 60;
+        long needed = (long) offset + 65;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("SyncInteractionChain", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -127,7 +134,7 @@ public class SyncInteractionChain {
     
     @Nullable
     public static String getItemInHandId(MemorySegment mem, int offset) {
-        return hasItemInHandId(mem, offset) ? PacketIO.readVarString("ItemInHandId", mem, offset + getValidatedOffset(mem, offset, 32, 60, "ItemInHandId"), 4096000): null;
+        return hasItemInHandId(mem, offset) ? PacketIO.readVarString("ItemInHandId", mem, offset + getValidatedOffset(mem, offset, 33, 65, "ItemInHandId"), 4096000): null;
     }
     
     @Nullable
@@ -137,7 +144,7 @@ public class SyncInteractionChain {
     
     @Nullable
     public static String getUtilityItemId(MemorySegment mem, int offset) {
-        return hasUtilityItemId(mem, offset) ? PacketIO.readVarString("UtilityItemId", mem, offset + getValidatedOffset(mem, offset, 36, 60, "UtilityItemId"), 4096000): null;
+        return hasUtilityItemId(mem, offset) ? PacketIO.readVarString("UtilityItemId", mem, offset + getValidatedOffset(mem, offset, 37, 65, "UtilityItemId"), 4096000): null;
     }
     
     @Nullable
@@ -147,7 +154,7 @@ public class SyncInteractionChain {
     
     @Nullable
     public static String getToolsItemId(MemorySegment mem, int offset) {
-        return hasToolsItemId(mem, offset) ? PacketIO.readVarString("ToolsItemId", mem, offset + getValidatedOffset(mem, offset, 40, 60, "ToolsItemId"), 4096000): null;
+        return hasToolsItemId(mem, offset) ? PacketIO.readVarString("ToolsItemId", mem, offset + getValidatedOffset(mem, offset, 41, 65, "ToolsItemId"), 4096000): null;
     }
     
     public static boolean getInitial(MemorySegment mem) {
@@ -205,7 +212,7 @@ public class SyncInteractionChain {
     
     @Nullable
     public static ForkedChainId getForkedId(MemorySegment mem, int offset) {
-        return hasForkedId(mem, offset) ? ForkedChainId.toObject(mem, offset + getValidatedOffset(mem, offset, 44, 60, "ForkedId")): null;
+        return hasForkedId(mem, offset) ? ForkedChainId.toObject(mem, offset + getValidatedOffset(mem, offset, 45, 65, "ForkedId")): null;
     }
     
     @Nullable
@@ -215,7 +222,7 @@ public class SyncInteractionChain {
     
     @Nullable
     public static InteractionChainData getData(MemorySegment mem, int offset) {
-        return hasData(mem, offset) ? InteractionChainData.toObject(mem, offset + getValidatedOffset(mem, offset, 48, 60, "Data")): null;
+        return hasData(mem, offset) ? InteractionChainData.toObject(mem, offset + getValidatedOffset(mem, offset, 49, 65, "Data")): null;
     }
     
     public static InteractionState getState(MemorySegment mem) {
@@ -235,13 +242,13 @@ public class SyncInteractionChain {
     public static SyncInteractionChain[] getNewForks(MemorySegment mem, int offset) {
         if (!hasNewForks(mem, offset)) return null;
         var walkCursor = new ReadCursor();
-        var off = offset + getValidatedOffset(mem, offset, 52, 60, "NewForks");
+        var off = offset + getValidatedOffset(mem, offset, 53, 65, "NewForks");
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("NewForks");
         var len = (int) packed;
         if (len > 4096000) throw ProtocolException.arrayTooLong("NewForks", len, 4096000);
         var lenOffset = (int) (packed >>> 32);
-        if (off + lenOffset + (long) len * 60 > mem.byteSize()) throw ProtocolException.bufferTooSmall("NewForks", (int) java.lang.Math.min(off + lenOffset + (long) len * 60, Integer.MAX_VALUE), (int) mem.byteSize());
+        if (off + lenOffset + (long) len * 65 > mem.byteSize()) throw ProtocolException.bufferTooSmall("NewForks", (int) java.lang.Math.min(off + lenOffset + (long) len * 65, Integer.MAX_VALUE), (int) mem.byteSize());
         off += lenOffset;
         var data = new SyncInteractionChain[len];
         for (var i = 0; i < len; i++) {
@@ -268,7 +275,7 @@ public class SyncInteractionChain {
     public static InteractionSyncData[] getInteractionData(MemorySegment mem, int offset) {
         if (!hasInteractionData(mem, offset)) return null;
         var walkCursor = new ReadCursor();
-        var off = offset + getValidatedOffset(mem, offset, 56, 60, "InteractionData");
+        var off = offset + getValidatedOffset(mem, offset, 57, 65, "InteractionData");
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("InteractionData");
         var len = (int) packed;
@@ -285,7 +292,7 @@ public class SyncInteractionChain {
             present += Integer.bitCount(mem.get(PacketIO.PROTO_BYTE, bitfieldOff + b) & 0xFF);
         }
         if ((len & 7) != 0) present -= Integer.bitCount((mem.get(PacketIO.PROTO_BYTE, bitfieldOff + bitfieldSize - 1) & 0xFF) >>> (len & 7));
-        var needed = off + (long) present * 165;
+        var needed = off + (long) present * 169;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("InteractionData", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
         var data = new InteractionSyncData[len];
         for (var i = 0; i < len;) {
@@ -299,6 +306,24 @@ public class SyncInteractionChain {
             }
         }
         return data;
+    }
+    
+    @Nullable
+    public static String getInputActionId(MemorySegment mem) {
+        return getInputActionId(mem, 0);
+    }
+    
+    @Nullable
+    public static String getInputActionId(MemorySegment mem, int offset) {
+        return hasInputActionId(mem, offset) ? PacketIO.readVarString("InputActionId", mem, offset + getValidatedOffset(mem, offset, 61, 65, "InputActionId"), 128): null;
+    }
+    
+    public static InputActionTrigger getInputActionTrigger(MemorySegment mem) {
+        return getInputActionTrigger(mem, 0);
+    }
+    
+    public static InputActionTrigger getInputActionTrigger(MemorySegment mem, int offset) {
+        return InputActionTrigger.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 32));
     }
     
     public static boolean hasItemInHandId(MemorySegment mem, int offset) {
@@ -334,6 +359,11 @@ public class SyncInteractionChain {
     public static boolean hasInteractionData(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x40) != 0;
+    }
+    
+    public static boolean hasInputActionId(MemorySegment mem, int offset) {
+        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
+        return (b & 0x80) != 0;
     }
     
     private static int getValidatedOffset(MemorySegment buffer, int base, int slotPosition, int varBlockStart, String fieldName) {
@@ -384,70 +414,70 @@ public class SyncInteractionChain {
     private static SyncInteractionChain toObjectUncounted(MemorySegment mem, int offset, ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 60;
+        var varBase = offset + 65;
         var varPos = 0;
         var walkCursor = cursor != null ? cursor : new ReadCursor();
         String v3 = null;
         if (hasItemInHandId(mem, offset)) {
-            requireSlot(mem, offset + 32, varPos, "ItemInHandId");
+            requireSlot(mem, offset + 33, varPos, "ItemInHandId");
             var off = varBase + varPos;
             var sp = VarInt.getWithLength(mem, off);
             v3 = PacketIO.readVarString("ItemInHandId", mem, off, 0, 4096000, sp);
             varPos += (int) sp + (int) (sp >>> 32);
         } else {
-            requireSlot(mem, offset + 32, -1, "ItemInHandId");
+            requireSlot(mem, offset + 33, -1, "ItemInHandId");
         }
         
         String v4 = null;
         if (hasUtilityItemId(mem, offset)) {
-            requireSlot(mem, offset + 36, varPos, "UtilityItemId");
+            requireSlot(mem, offset + 37, varPos, "UtilityItemId");
             var off = varBase + varPos;
             var sp = VarInt.getWithLength(mem, off);
             v4 = PacketIO.readVarString("UtilityItemId", mem, off, 0, 4096000, sp);
             varPos += (int) sp + (int) (sp >>> 32);
         } else {
-            requireSlot(mem, offset + 36, -1, "UtilityItemId");
+            requireSlot(mem, offset + 37, -1, "UtilityItemId");
         }
         
         String v5 = null;
         if (hasToolsItemId(mem, offset)) {
-            requireSlot(mem, offset + 40, varPos, "ToolsItemId");
+            requireSlot(mem, offset + 41, varPos, "ToolsItemId");
             var off = varBase + varPos;
             var sp = VarInt.getWithLength(mem, off);
             v5 = PacketIO.readVarString("ToolsItemId", mem, off, 0, 4096000, sp);
             varPos += (int) sp + (int) (sp >>> 32);
         } else {
-            requireSlot(mem, offset + 40, -1, "ToolsItemId");
+            requireSlot(mem, offset + 41, -1, "ToolsItemId");
         }
         
         ForkedChainId v12 = null;
         if (hasForkedId(mem, offset)) {
-            requireSlot(mem, offset + 44, varPos, "ForkedId");
+            requireSlot(mem, offset + 45, varPos, "ForkedId");
             v12 = ForkedChainId.toObject(mem, varBase + varPos, walkCursor);
             varPos = walkCursor.position - varBase;
         } else {
-            requireSlot(mem, offset + 44, -1, "ForkedId");
+            requireSlot(mem, offset + 45, -1, "ForkedId");
         }
         
         InteractionChainData v13 = null;
         if (hasData(mem, offset)) {
-            requireSlot(mem, offset + 48, varPos, "Data");
+            requireSlot(mem, offset + 49, varPos, "Data");
             v13 = InteractionChainData.toObject(mem, varBase + varPos, walkCursor);
             varPos = walkCursor.position - varBase;
         } else {
-            requireSlot(mem, offset + 48, -1, "Data");
+            requireSlot(mem, offset + 49, -1, "Data");
         }
         
         SyncInteractionChain[] v15 = null;
         if (hasNewForks(mem, offset)) {
-            requireSlot(mem, offset + 52, varPos, "NewForks");
+            requireSlot(mem, offset + 53, varPos, "NewForks");
             var off = varBase + varPos;
             var packed = VarInt.getWithLength(mem, off);
             if (packed == -1L) throw ProtocolException.invalidVarInt("NewForks");
             var len = (int) packed;
             if (len > 4096000) throw ProtocolException.arrayTooLong("NewForks", len, 4096000);
             var lenOffset = (int) (packed >>> 32);
-            if (off + lenOffset + (long) len * 60 > mem.byteSize()) throw ProtocolException.bufferTooSmall("NewForks", (int) java.lang.Math.min(off + lenOffset + (long) len * 60, Integer.MAX_VALUE), (int) mem.byteSize());
+            if (off + lenOffset + (long) len * 65 > mem.byteSize()) throw ProtocolException.bufferTooSmall("NewForks", (int) java.lang.Math.min(off + lenOffset + (long) len * 65, Integer.MAX_VALUE), (int) mem.byteSize());
             off += lenOffset;
             v15 = new SyncInteractionChain[len];
             for (var i = 0; i < len; i++) {
@@ -456,12 +486,12 @@ public class SyncInteractionChain {
             }
             varPos = off - varBase;
         } else {
-            requireSlot(mem, offset + 52, -1, "NewForks");
+            requireSlot(mem, offset + 53, -1, "NewForks");
         }
         
         InteractionSyncData[] v17 = null;
         if (hasInteractionData(mem, offset)) {
-            requireSlot(mem, offset + 56, varPos, "InteractionData");
+            requireSlot(mem, offset + 57, varPos, "InteractionData");
             var off = varBase + varPos;
             var packed = VarInt.getWithLength(mem, off);
             if (packed == -1L) throw ProtocolException.invalidVarInt("InteractionData");
@@ -479,7 +509,7 @@ public class SyncInteractionChain {
                 present += Integer.bitCount(mem.get(PacketIO.PROTO_BYTE, bitfieldOff + b) & 0xFF);
             }
             if ((len & 7) != 0) present -= Integer.bitCount((mem.get(PacketIO.PROTO_BYTE, bitfieldOff + bitfieldSize - 1) & 0xFF) >>> (len & 7));
-            var needed = off + (long) present * 165;
+            var needed = off + (long) present * 169;
             if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("InteractionData", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
             v17 = new InteractionSyncData[len];
             for (var i = 0; i < len;) {
@@ -494,7 +524,18 @@ public class SyncInteractionChain {
             }
             varPos = off - varBase;
         } else {
-            requireSlot(mem, offset + 56, -1, "InteractionData");
+            requireSlot(mem, offset + 57, -1, "InteractionData");
+        }
+        
+        String v18 = null;
+        if (hasInputActionId(mem, offset)) {
+            requireSlot(mem, offset + 61, varPos, "InputActionId");
+            var off = varBase + varPos;
+            var sp = VarInt.getWithLength(mem, off);
+            v18 = PacketIO.readVarString("InputActionId", mem, off, 0, 128, sp);
+            varPos += (int) sp + (int) (sp >>> 32);
+        } else {
+            requireSlot(mem, offset + 61, -1, "InputActionId");
         }
         var result = new SyncInteractionChain(
             mem.get(PacketIO.PROTO_INT, offset + 1),
@@ -514,7 +555,9 @@ public class SyncInteractionChain {
             InteractionState.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 27)),
             v15,
             mem.get(PacketIO.PROTO_INT, offset + 28),
-            v17
+            v17,
+            v18,
+            InputActionTrigger.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 32))
         );
         if (cursor != null) cursor.position = varBase + varPos;
         return result;
@@ -529,6 +572,7 @@ public class SyncInteractionChain {
         if (this.data != null) nullBits |= 0x10;
         if (this.newForks != null) nullBits |= 0x20;
         if (this.interactionData != null) nullBits |= 0x40;
+        if (this.inputActionId != null) nullBits |= 0x80;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
         mem.set(PacketIO.PROTO_INT, offset + 1, this.activeHotbarSlot);
@@ -544,39 +588,40 @@ public class SyncInteractionChain {
         mem.set(PacketIO.PROTO_INT, offset + 23, this.chainId);
         mem.set(PacketIO.PROTO_BYTE, offset + 27, (byte) this.state.getValue());
         mem.set(PacketIO.PROTO_INT, offset + 28, this.operationBaseIndex);
-        var varOffset = offset + 60;
+        mem.set(PacketIO.PROTO_BYTE, offset + 32, (byte) this.inputActionTrigger.getValue());
+        var varOffset = offset + 65;
         if (this.itemInHandId != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 32, varOffset - offset - 60);
+            mem.set(PacketIO.PROTO_INT, offset + 33, varOffset - offset - 65);
             varOffset += PacketIO.writeVarString(mem, varOffset, this.itemInHandId, 4096000);
         } else {
-            mem.set(PacketIO.PROTO_INT, offset + 32, -1);
+            mem.set(PacketIO.PROTO_INT, offset + 33, -1);
         }
         if (this.utilityItemId != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 36, varOffset - offset - 60);
+            mem.set(PacketIO.PROTO_INT, offset + 37, varOffset - offset - 65);
             varOffset += PacketIO.writeVarString(mem, varOffset, this.utilityItemId, 4096000);
         } else {
-            mem.set(PacketIO.PROTO_INT, offset + 36, -1);
+            mem.set(PacketIO.PROTO_INT, offset + 37, -1);
         }
         if (this.toolsItemId != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 40, varOffset - offset - 60);
+            mem.set(PacketIO.PROTO_INT, offset + 41, varOffset - offset - 65);
             varOffset += PacketIO.writeVarString(mem, varOffset, this.toolsItemId, 4096000);
         } else {
-            mem.set(PacketIO.PROTO_INT, offset + 40, -1);
+            mem.set(PacketIO.PROTO_INT, offset + 41, -1);
         }
         if (this.forkedId != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 44, varOffset - offset - 60);
+            mem.set(PacketIO.PROTO_INT, offset + 45, varOffset - offset - 65);
             varOffset += this.forkedId.serialize(mem, varOffset);
         } else {
-            mem.set(PacketIO.PROTO_INT, offset + 44, -1);
+            mem.set(PacketIO.PROTO_INT, offset + 45, -1);
         }
         if (this.data != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 48, varOffset - offset - 60);
+            mem.set(PacketIO.PROTO_INT, offset + 49, varOffset - offset - 65);
             varOffset += this.data.serialize(mem, varOffset);
         } else {
-            mem.set(PacketIO.PROTO_INT, offset + 48, -1);
+            mem.set(PacketIO.PROTO_INT, offset + 49, -1);
         }
         if (this.newForks != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 52, varOffset - offset - 60);
+            mem.set(PacketIO.PROTO_INT, offset + 53, varOffset - offset - 65);
             if (newForks.length > 4096000) throw ProtocolException.arrayTooLong("NewForks", newForks.length, 4096000);
             varOffset += VarInt.set(mem, varOffset, this.newForks.length);
             
@@ -586,10 +631,10 @@ public class SyncInteractionChain {
             }
             varOffset += newForksValueOffset;
         } else {
-            mem.set(PacketIO.PROTO_INT, offset + 52, -1);
+            mem.set(PacketIO.PROTO_INT, offset + 53, -1);
         }
         if (this.interactionData != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 56, varOffset - offset - 60);
+            mem.set(PacketIO.PROTO_INT, offset + 57, varOffset - offset - 65);
             if (interactionData.length > 4096000) throw ProtocolException.arrayTooLong("InteractionData", interactionData.length, 4096000);
             varOffset += VarInt.set(mem, varOffset, this.interactionData.length);
             
@@ -608,13 +653,19 @@ public class SyncInteractionChain {
                 }
             }
         } else {
-            mem.set(PacketIO.PROTO_INT, offset + 56, -1);
+            mem.set(PacketIO.PROTO_INT, offset + 57, -1);
+        }
+        if (this.inputActionId != null) {
+            mem.set(PacketIO.PROTO_INT, offset + 61, varOffset - offset - 65);
+            varOffset += PacketIO.writeVarString(mem, varOffset, this.inputActionId, 128);
+        } else {
+            mem.set(PacketIO.PROTO_INT, offset + 61, -1);
         }
     
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 60;
+        int size = 65;
         if (itemInHandId != null) size += PacketIO.stringSize(itemInHandId);
     if (utilityItemId != null) size += PacketIO.stringSize(utilityItemId);
     if (toolsItemId != null) size += PacketIO.stringSize(toolsItemId);
@@ -630,6 +681,7 @@ size += VarInt.size(newForks.length) + newForksSize;
 for (var elem : interactionData) if (elem != null) interactionDataSize += elem.computeSize();
 size += VarInt.size(interactionData.length) + (interactionData.length + 7) / 8 + interactionDataSize;
     }
+    if (inputActionId != null) size += PacketIO.stringSize(inputActionId);
 
         return size;
     }
@@ -654,6 +706,8 @@ size += VarInt.size(interactionData.length) + (interactionData.length + 7) / 8 +
         copy.newForks = this.newForks != null ? java.util.Arrays.stream(this.newForks).map(e -> e.clone()).toArray(SyncInteractionChain[]::new) : null;
         copy.operationBaseIndex = this.operationBaseIndex;
         copy.interactionData = this.interactionData != null ? java.util.Arrays.stream(this.interactionData).map(e -> e != null ? e.clone() : null).toArray(InteractionSyncData[]::new) : null;
+        copy.inputActionId = this.inputActionId;
+        copy.inputActionTrigger = this.inputActionTrigger;
         return copy;
     }
 
@@ -662,7 +716,7 @@ size += VarInt.size(interactionData.length) + (interactionData.length + 7) / 8 +
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof SyncInteractionChain other)) return false;
-        return this.activeHotbarSlot == other.activeHotbarSlot && this.activeUtilitySlot == other.activeUtilitySlot && this.activeToolsSlot == other.activeToolsSlot && java.util.Objects.equals(this.itemInHandId, other.itemInHandId) && java.util.Objects.equals(this.utilityItemId, other.utilityItemId) && java.util.Objects.equals(this.toolsItemId, other.toolsItemId) && this.initial == other.initial && this.desync == other.desync && this.overrideRootInteraction == other.overrideRootInteraction && java.util.Objects.equals(this.interactionType, other.interactionType) && this.equipSlot == other.equipSlot && this.chainId == other.chainId && java.util.Objects.equals(this.forkedId, other.forkedId) && java.util.Objects.equals(this.data, other.data) && java.util.Objects.equals(this.state, other.state) && java.util.Arrays.equals(this.newForks, other.newForks) && this.operationBaseIndex == other.operationBaseIndex && java.util.Arrays.equals(this.interactionData, other.interactionData);
+        return this.activeHotbarSlot == other.activeHotbarSlot && this.activeUtilitySlot == other.activeUtilitySlot && this.activeToolsSlot == other.activeToolsSlot && java.util.Objects.equals(this.itemInHandId, other.itemInHandId) && java.util.Objects.equals(this.utilityItemId, other.utilityItemId) && java.util.Objects.equals(this.toolsItemId, other.toolsItemId) && this.initial == other.initial && this.desync == other.desync && this.overrideRootInteraction == other.overrideRootInteraction && java.util.Objects.equals(this.interactionType, other.interactionType) && this.equipSlot == other.equipSlot && this.chainId == other.chainId && java.util.Objects.equals(this.forkedId, other.forkedId) && java.util.Objects.equals(this.data, other.data) && java.util.Objects.equals(this.state, other.state) && java.util.Arrays.equals(this.newForks, other.newForks) && this.operationBaseIndex == other.operationBaseIndex && java.util.Arrays.equals(this.interactionData, other.interactionData) && java.util.Objects.equals(this.inputActionId, other.inputActionId) && java.util.Objects.equals(this.inputActionTrigger, other.inputActionTrigger);
     }
 
     @Override
@@ -686,6 +740,8 @@ size += VarInt.size(interactionData.length) + (interactionData.length + 7) / 8 +
         result = 31 * result + java.util.Arrays.hashCode(newForks);
         result = 31 * result + Integer.hashCode(operationBaseIndex);
         result = 31 * result + java.util.Arrays.hashCode(interactionData);
+        result = 31 * result + java.util.Objects.hashCode(inputActionId);
+        result = 31 * result + java.util.Objects.hashCode(inputActionTrigger);
         return result;
     }
 

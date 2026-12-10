@@ -20,10 +20,10 @@ public class MountMovement implements Packet, ToServerPacket {
     public static final int PACKET_ID = 166;
     public static final boolean IS_COMPRESSED = false;
     public static final int NULLABLE_BIT_FIELD_SIZE = 0;
-    public static final int FIXED_BLOCK_SIZE = 40;
+    public static final int FIXED_BLOCK_SIZE = 41;
     public static final int VARIABLE_FIELD_COUNT = 0;
-    public static final int VARIABLE_BLOCK_START = 40;
-    public static final int MAX_SIZE = 40;
+    public static final int VARIABLE_BLOCK_START = 41;
+    public static final int MAX_SIZE = 41;
 
     @Override
     public int getId() {
@@ -60,7 +60,7 @@ public class MountMovement implements Packet, ToServerPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("MountMovement", offset, (int) mem.byteSize());
-        long needed = (long) offset + 40;
+        long needed = (long) offset + 41;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("MountMovement", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -113,7 +113,7 @@ public class MountMovement implements Packet, ToServerPacket {
             Direction.toObject(mem, offset + 24),
             MovementStates.toObject(mem, offset + 36)
         );
-        if (cursor != null) cursor.position = offset + 40;
+        if (cursor != null) cursor.position = offset + 41;
         return result;
     }
     @Override
@@ -125,10 +125,10 @@ public class MountMovement implements Packet, ToServerPacket {
         
         
     
-       return 40;
+       return 41;
     }
     public int computeSize() {
-        return 40;
+        return 41;
     }
 
     public MountMovement clone() {

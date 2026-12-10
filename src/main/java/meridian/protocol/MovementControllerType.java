@@ -9,7 +9,9 @@ public enum MovementControllerType {
     Mount(2),
     Seat(3),
     Bed(4),
-    Minecart(5);
+    Minecart(5),
+    Boat(6),
+    Passenger(7);
 
     public static final MovementControllerType[] VALUES = values();
 

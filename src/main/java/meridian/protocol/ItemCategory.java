@@ -18,7 +18,7 @@ public class ItemCategory {
     public static final int VARIABLE_BLOCK_START = 26;
     public static final int MAX_SIZE = 1677721600;
 
-    @Nullable public String id;
+    @Nonnull public String id = "";
     @Nullable public String name;
     @Nullable public String icon;
     public int order;
@@ -29,7 +29,7 @@ public class ItemCategory {
     public ItemCategory() {
     }
 
-    public ItemCategory(@Nullable String id, @Nullable String name, @Nullable String icon, int order, @Nonnull ItemGridInfoDisplayMode infoDisplayMode, @Nullable ItemCategory[] children, @Nullable SubCategoryDefinition[] subCategories) {
+    public ItemCategory(@Nonnull String id, @Nullable String name, @Nullable String icon, int order, @Nonnull ItemGridInfoDisplayMode infoDisplayMode, @Nullable ItemCategory[] children, @Nullable SubCategoryDefinition[] subCategories) {
         this.id = id;
         this.name = name;
         this.icon = icon;
@@ -59,14 +59,12 @@ public class ItemCategory {
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("ItemCategory", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
-    @Nullable
     public static String getId(MemorySegment mem) {
         return getId(mem, 0);
     }
     
-    @Nullable
     public static String getId(MemorySegment mem, int offset) {
-        return hasId(mem, offset) ? PacketIO.readVarString("Id", mem, offset + getValidatedOffset(mem, offset, 6, 26, "Id"), 4096000): null;
+        return PacketIO.readVarString("Id", mem, offset + getValidatedOffset(mem, offset, 6, 26, "Id"), 4096000);
     }
     
     @Nullable
@@ -155,29 +153,24 @@ public class ItemCategory {
         return data;
     }
     
-    public static boolean hasId(MemorySegment mem, int offset) {
+    public static boolean hasName(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x01) != 0;
     }
     
-    public static boolean hasName(MemorySegment mem, int offset) {
+    public static boolean hasIcon(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x02) != 0;
     }
     
-    public static boolean hasIcon(MemorySegment mem, int offset) {
+    public static boolean hasChildren(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x04) != 0;
     }
     
-    public static boolean hasChildren(MemorySegment mem, int offset) {
-        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x08) != 0;
-    }
-    
     public static boolean hasSubCategories(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x10) != 0;
+        return (b & 0x08) != 0;
     }
     
     private static int getValidatedOffset(MemorySegment buffer, int base, int slotPosition, int varBlockStart, String fieldName) {
@@ -231,15 +224,13 @@ public class ItemCategory {
         var varBase = offset + 26;
         var varPos = 0;
         var walkCursor = cursor != null ? cursor : new ReadCursor();
-        String v0 = null;
-        if (hasId(mem, offset)) {
-            requireSlot(mem, offset + 6, varPos, "Id");
+        String v0;
+        requireSlot(mem, offset + 6, varPos, "Id");
+        {
             var off = varBase + varPos;
             var sp = VarInt.getWithLength(mem, off);
             v0 = PacketIO.readVarString("Id", mem, off, 0, 4096000, sp);
             varPos += (int) sp + (int) (sp >>> 32);
-        } else {
-            requireSlot(mem, offset + 6, -1, "Id");
         }
         
         String v1 = null;
@@ -320,22 +311,17 @@ public class ItemCategory {
     public int serialize(@Nonnull MemorySegment mem, int offset) {
         byte nullBits;
         nullBits = 0;
-        if (this.id != null) nullBits |= 0x01;
-        if (this.name != null) nullBits |= 0x02;
-        if (this.icon != null) nullBits |= 0x04;
-        if (this.children != null) nullBits |= 0x08;
-        if (this.subCategories != null) nullBits |= 0x10;
+        if (this.name != null) nullBits |= 0x01;
+        if (this.icon != null) nullBits |= 0x02;
+        if (this.children != null) nullBits |= 0x04;
+        if (this.subCategories != null) nullBits |= 0x08;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
         mem.set(PacketIO.PROTO_INT, offset + 1, this.order);
         mem.set(PacketIO.PROTO_BYTE, offset + 5, (byte) this.infoDisplayMode.getValue());
         var varOffset = offset + 26;
-        if (this.id != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 6, varOffset - offset - 26);
-            varOffset += PacketIO.writeVarString(mem, varOffset, this.id, 4096000);
-        } else {
-            mem.set(PacketIO.PROTO_INT, offset + 6, -1);
-        }
+        mem.set(PacketIO.PROTO_INT, offset + 6, varOffset - offset - 26);
+        varOffset += PacketIO.writeVarString(mem, varOffset, this.id, 4096000);
         if (this.name != null) {
             mem.set(PacketIO.PROTO_INT, offset + 10, varOffset - offset - 26);
             varOffset += PacketIO.writeVarString(mem, varOffset, this.name, 4096000);
@@ -379,7 +365,7 @@ public class ItemCategory {
     }
     public int computeSize() {
         int size = 26;
-        if (id != null) size += PacketIO.stringSize(id);
+        size += PacketIO.stringSize(id);
     if (name != null) size += PacketIO.stringSize(name);
     if (icon != null) size += PacketIO.stringSize(icon);
     if (children != null) {

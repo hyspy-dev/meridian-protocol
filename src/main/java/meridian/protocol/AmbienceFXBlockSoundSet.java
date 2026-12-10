@@ -12,19 +12,19 @@ import meridian.protocol.io.VarInt;
 
 
 public class AmbienceFXBlockSoundSet {
-    public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 13;
+    public static final int NULLABLE_BIT_FIELD_SIZE = 0;
+    public static final int FIXED_BLOCK_SIZE = 12;
     public static final int VARIABLE_FIELD_COUNT = 0;
-    public static final int VARIABLE_BLOCK_START = 13;
-    public static final int MAX_SIZE = 13;
+    public static final int VARIABLE_BLOCK_START = 12;
+    public static final int MAX_SIZE = 12;
 
     public int blockSoundSetIndex;
-    @Nullable public Rangef percent;
+    @Nonnull public Rangef percent = new Rangef();
 
     public AmbienceFXBlockSoundSet() {
     }
 
-    public AmbienceFXBlockSoundSet(int blockSoundSetIndex, @Nullable Rangef percent) {
+    public AmbienceFXBlockSoundSet(int blockSoundSetIndex, @Nonnull Rangef percent) {
         this.blockSoundSetIndex = blockSoundSetIndex;
         this.percent = percent;
     }
@@ -40,7 +40,7 @@ public class AmbienceFXBlockSoundSet {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("AmbienceFXBlockSoundSet", offset, (int) mem.byteSize());
-        long needed = (long) offset + 13;
+        long needed = (long) offset + 12;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("AmbienceFXBlockSoundSet", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -49,23 +49,18 @@ public class AmbienceFXBlockSoundSet {
     }
     
     public static int getBlockSoundSetIndex(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 1);
+        return mem.get(PacketIO.PROTO_INT, offset + 0);
     }
     
-    @Nullable
     public static Rangef getPercent(MemorySegment mem) {
         return getPercent(mem, 0);
     }
     
-    @Nullable
     public static Rangef getPercent(MemorySegment mem, int offset) {
-        return hasPercent(mem, offset) ? Rangef.toObject(mem, offset + 5): null;
+        return Rangef.toObject(mem, offset + 4);
     }
     
-    public static boolean hasPercent(MemorySegment mem, int offset) {
-        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x01) != 0;
-    }
+    
     
     
     
@@ -86,37 +81,29 @@ public class AmbienceFXBlockSoundSet {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
         var result = new AmbienceFXBlockSoundSet(
-            mem.get(PacketIO.PROTO_INT, offset + 1),
-            hasPercent(mem, offset) ? Rangef.toObject(mem, offset + 5) : null
+            mem.get(PacketIO.PROTO_INT, offset + 0),
+            Rangef.toObject(mem, offset + 4)
         );
-        if (cursor != null) cursor.position = offset + 13;
+        if (cursor != null) cursor.position = offset + 12;
         return result;
     }
     public int serialize(@Nonnull MemorySegment mem, int offset) {
-        byte nullBits;
-        nullBits = 0;
-        if (this.percent != null) nullBits |= 0x01;
-        mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
-        mem.set(PacketIO.PROTO_INT, offset + 1, this.blockSoundSetIndex);
-        if (this.percent != null) {
-            this.percent.serialize(mem, offset + 5);
-        } else {
-            mem.asSlice(offset + 5, 8).fill((byte) 0); 
-        }
+        mem.set(PacketIO.PROTO_INT, offset + 0, this.blockSoundSetIndex);
+        this.percent.serialize(mem, offset + 4);
         
         
     
-       return 13;
+       return 12;
     }
     public int computeSize() {
-        return 13;
+        return 12;
     }
 
     public AmbienceFXBlockSoundSet clone() {
         AmbienceFXBlockSoundSet copy = new AmbienceFXBlockSoundSet();
         copy.blockSoundSetIndex = this.blockSoundSetIndex;
-        copy.percent = this.percent != null ? this.percent.clone() : null;
+        copy.percent = this.percent.clone();
         return copy;
     }
 

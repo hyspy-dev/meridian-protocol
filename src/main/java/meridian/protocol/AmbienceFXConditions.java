@@ -16,7 +16,7 @@ public class AmbienceFXConditions {
     public static final int FIXED_BLOCK_SIZE = 100;
     public static final int VARIABLE_FIELD_COUNT = 9;
     public static final int VARIABLE_BLOCK_START = 136;
-    public static final int MAX_SIZE = 221184181;
+    public static final int MAX_SIZE = 208896181;
 
     public boolean never;
     @Nullable public int[] environmentIndices;
@@ -232,11 +232,11 @@ public class AmbienceFXConditions {
         var len = (int) packed;
         if (len > 4096000) throw ProtocolException.arrayTooLong("SurroundingBlockSoundSets", len, 4096000);
         var lenOffset = (int) (packed >>> 32);
-        if (off + lenOffset + (long) len * 13 > mem.byteSize()) throw ProtocolException.bufferTooSmall("SurroundingBlockSoundSets", (int) java.lang.Math.min(off + lenOffset + (long) len * 13, Integer.MAX_VALUE), (int) mem.byteSize());
+        if (off + lenOffset + (long) len * 12 > mem.byteSize()) throw ProtocolException.bufferTooSmall("SurroundingBlockSoundSets", (int) java.lang.Math.min(off + lenOffset + (long) len * 12, Integer.MAX_VALUE), (int) mem.byteSize());
         off += lenOffset;
         var data = new AmbienceFXBlockSoundSet[len];
         for (var i = 0; i < len; i++) {
-            data[i] = AmbienceFXBlockSoundSet.toObject(mem, off + i * 13);
+            data[i] = AmbienceFXBlockSoundSet.toObject(mem, off + i * 12);
         }
         return data;
     }
@@ -474,11 +474,11 @@ public class AmbienceFXConditions {
         var len = (int) packed;
         if (len > 4096000) throw ProtocolException.arrayTooLong("SurfacePhysicalMaterials", len, 4096000);
         var lenOffset = (int) (packed >>> 32);
-        if (off + lenOffset + (long) len * 13 > mem.byteSize()) throw ProtocolException.bufferTooSmall("SurfacePhysicalMaterials", (int) java.lang.Math.min(off + lenOffset + (long) len * 13, Integer.MAX_VALUE), (int) mem.byteSize());
+        if (off + lenOffset + (long) len * 12 > mem.byteSize()) throw ProtocolException.bufferTooSmall("SurfacePhysicalMaterials", (int) java.lang.Math.min(off + lenOffset + (long) len * 12, Integer.MAX_VALUE), (int) mem.byteSize());
         off += lenOffset;
         var data = new AmbienceFXPhysicalMaterial[len];
         for (var i = 0; i < len; i++) {
-            data[i] = AmbienceFXPhysicalMaterial.toObject(mem, off + i * 13);
+            data[i] = AmbienceFXPhysicalMaterial.toObject(mem, off + i * 12);
         }
         return data;
     }
@@ -505,11 +505,11 @@ public class AmbienceFXConditions {
         var len = (int) packed;
         if (len > 4096000) throw ProtocolException.arrayTooLong("ExteriorRoofPhysicalMaterials", len, 4096000);
         var lenOffset = (int) (packed >>> 32);
-        if (off + lenOffset + (long) len * 13 > mem.byteSize()) throw ProtocolException.bufferTooSmall("ExteriorRoofPhysicalMaterials", (int) java.lang.Math.min(off + lenOffset + (long) len * 13, Integer.MAX_VALUE), (int) mem.byteSize());
+        if (off + lenOffset + (long) len * 12 > mem.byteSize()) throw ProtocolException.bufferTooSmall("ExteriorRoofPhysicalMaterials", (int) java.lang.Math.min(off + lenOffset + (long) len * 12, Integer.MAX_VALUE), (int) mem.byteSize());
         off += lenOffset;
         var data = new AmbienceFXPhysicalMaterial[len];
         for (var i = 0; i < len; i++) {
-            data[i] = AmbienceFXPhysicalMaterial.toObject(mem, off + i * 13);
+            data[i] = AmbienceFXPhysicalMaterial.toObject(mem, off + i * 12);
         }
         return data;
     }
@@ -700,13 +700,13 @@ public class AmbienceFXConditions {
             var len = (int) packed;
             if (len > 4096000) throw ProtocolException.arrayTooLong("SurroundingBlockSoundSets", len, 4096000);
             var lenOffset = (int) (packed >>> 32);
-            if (off + lenOffset + (long) len * 13 > mem.byteSize()) throw ProtocolException.bufferTooSmall("SurroundingBlockSoundSets", (int) java.lang.Math.min(off + lenOffset + (long) len * 13, Integer.MAX_VALUE), (int) mem.byteSize());
+            if (off + lenOffset + (long) len * 12 > mem.byteSize()) throw ProtocolException.bufferTooSmall("SurroundingBlockSoundSets", (int) java.lang.Math.min(off + lenOffset + (long) len * 12, Integer.MAX_VALUE), (int) mem.byteSize());
             off += lenOffset;
             v6 = new AmbienceFXBlockSoundSet[len];
             for (var i = 0; i < len; i++) {
-                v6[i] = AmbienceFXBlockSoundSet.toObject(mem, off + i * 13);
+                v6[i] = AmbienceFXBlockSoundSet.toObject(mem, off + i * 12);
             }
-            varPos = off + len * 13 - varBase;
+            varPos = off + len * 12 - varBase;
         } else {
             requireSlot(mem, offset + 112, -1, "SurroundingBlockSoundSets");
         }
@@ -780,13 +780,13 @@ public class AmbienceFXConditions {
             var len = (int) packed;
             if (len > 4096000) throw ProtocolException.arrayTooLong("SurfacePhysicalMaterials", len, 4096000);
             var lenOffset = (int) (packed >>> 32);
-            if (off + lenOffset + (long) len * 13 > mem.byteSize()) throw ProtocolException.bufferTooSmall("SurfacePhysicalMaterials", (int) java.lang.Math.min(off + lenOffset + (long) len * 13, Integer.MAX_VALUE), (int) mem.byteSize());
+            if (off + lenOffset + (long) len * 12 > mem.byteSize()) throw ProtocolException.bufferTooSmall("SurfacePhysicalMaterials", (int) java.lang.Math.min(off + lenOffset + (long) len * 12, Integer.MAX_VALUE), (int) mem.byteSize());
             off += lenOffset;
             v27 = new AmbienceFXPhysicalMaterial[len];
             for (var i = 0; i < len; i++) {
-                v27[i] = AmbienceFXPhysicalMaterial.toObject(mem, off + i * 13);
+                v27[i] = AmbienceFXPhysicalMaterial.toObject(mem, off + i * 12);
             }
-            varPos = off + len * 13 - varBase;
+            varPos = off + len * 12 - varBase;
         } else {
             requireSlot(mem, offset + 128, -1, "SurfacePhysicalMaterials");
         }
@@ -800,13 +800,13 @@ public class AmbienceFXConditions {
             var len = (int) packed;
             if (len > 4096000) throw ProtocolException.arrayTooLong("ExteriorRoofPhysicalMaterials", len, 4096000);
             var lenOffset = (int) (packed >>> 32);
-            if (off + lenOffset + (long) len * 13 > mem.byteSize()) throw ProtocolException.bufferTooSmall("ExteriorRoofPhysicalMaterials", (int) java.lang.Math.min(off + lenOffset + (long) len * 13, Integer.MAX_VALUE), (int) mem.byteSize());
+            if (off + lenOffset + (long) len * 12 > mem.byteSize()) throw ProtocolException.bufferTooSmall("ExteriorRoofPhysicalMaterials", (int) java.lang.Math.min(off + lenOffset + (long) len * 12, Integer.MAX_VALUE), (int) mem.byteSize());
             off += lenOffset;
             v29 = new AmbienceFXPhysicalMaterial[len];
             for (var i = 0; i < len; i++) {
-                v29[i] = AmbienceFXPhysicalMaterial.toObject(mem, off + i * 13);
+                v29[i] = AmbienceFXPhysicalMaterial.toObject(mem, off + i * 12);
             }
-            varPos = off + len * 13 - varBase;
+            varPos = off + len * 12 - varBase;
         } else {
             requireSlot(mem, offset + 132, -1, "ExteriorRoofPhysicalMaterials");
         }
@@ -1033,12 +1033,12 @@ public class AmbienceFXConditions {
         if (environmentIndices != null) size += VarInt.size(environmentIndices.length) + environmentIndices.length * 4;
     if (weatherIndices != null) size += VarInt.size(weatherIndices.length) + weatherIndices.length * 4;
     if (fluidFXIndices != null) size += VarInt.size(fluidFXIndices.length) + fluidFXIndices.length * 4;
-    if (surroundingBlockSoundSets != null) size += VarInt.size(surroundingBlockSoundSets.length) + surroundingBlockSoundSets.length * 13;
+    if (surroundingBlockSoundSets != null) size += VarInt.size(surroundingBlockSoundSets.length) + surroundingBlockSoundSets.length * 12;
     if (space != null) size += VarInt.size(space.length) + space.length * 1;
     if (shelter != null) size += VarInt.size(shelter.length) + shelter.length * 1;
     if (surfaces != null) size += VarInt.size(surfaces.length) + surfaces.length * 1;
-    if (surfacePhysicalMaterials != null) size += VarInt.size(surfacePhysicalMaterials.length) + surfacePhysicalMaterials.length * 13;
-    if (exteriorRoofPhysicalMaterials != null) size += VarInt.size(exteriorRoofPhysicalMaterials.length) + exteriorRoofPhysicalMaterials.length * 13;
+    if (surfacePhysicalMaterials != null) size += VarInt.size(surfacePhysicalMaterials.length) + surfacePhysicalMaterials.length * 12;
+    if (exteriorRoofPhysicalMaterials != null) size += VarInt.size(exteriorRoofPhysicalMaterials.length) + exteriorRoofPhysicalMaterials.length * 12;
 
         return size;
     }

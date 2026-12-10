@@ -18,10 +18,10 @@ public class SetChunkEnvironments implements Packet, ToClientPacket {
     public static final int PACKET_ID = 134;
     public static final boolean IS_COMPRESSED = true;
     public static final int NULLABLE_BIT_FIELD_SIZE = 0;
-    public static final int FIXED_BLOCK_SIZE = 12;
+    public static final int FIXED_BLOCK_SIZE = 16;
     public static final int VARIABLE_FIELD_COUNT = 1;
-    public static final int VARIABLE_BLOCK_START = 12;
-    public static final int MAX_SIZE = 196626;
+    public static final int VARIABLE_BLOCK_START = 16;
+    public static final int MAX_SIZE = 196630;
 
     @Override
     public int getId() {
@@ -33,6 +33,7 @@ public class SetChunkEnvironments implements Packet, ToClientPacket {
         return NetworkChannel.Chunks;
     }
 
+    public int chunkGridNetworkId;
     public int x;
     public int y;
     public int z;
@@ -41,7 +42,8 @@ public class SetChunkEnvironments implements Packet, ToClientPacket {
     public SetChunkEnvironments() {
     }
 
-    public SetChunkEnvironments(int x, int y, int z, @Nonnull byte[] environments) {
+    public SetChunkEnvironments(int chunkGridNetworkId, int x, int y, int z, @Nonnull byte[] environments) {
+        this.chunkGridNetworkId = chunkGridNetworkId;
         this.x = x;
         this.y = y;
         this.z = z;
@@ -49,6 +51,7 @@ public class SetChunkEnvironments implements Packet, ToClientPacket {
     }
 
     public SetChunkEnvironments(@Nonnull SetChunkEnvironments other) {
+        this.chunkGridNetworkId = other.chunkGridNetworkId;
         this.x = other.x;
         this.y = other.y;
         this.z = other.z;
@@ -61,8 +64,16 @@ public class SetChunkEnvironments implements Packet, ToClientPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("SetChunkEnvironments", offset, (int) mem.byteSize());
-        long needed = (long) offset + 12;
+        long needed = (long) offset + 16;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("SetChunkEnvironments", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem) {
+        return getChunkGridNetworkId(mem, 0);
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem, int offset) {
+        return mem.get(PacketIO.PROTO_INT, offset + 0);
     }
     
     public static int getX(MemorySegment mem) {
@@ -70,7 +81,7 @@ public class SetChunkEnvironments implements Packet, ToClientPacket {
     }
     
     public static int getX(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 0);
+        return mem.get(PacketIO.PROTO_INT, offset + 4);
     }
     
     public static int getY(MemorySegment mem) {
@@ -78,7 +89,7 @@ public class SetChunkEnvironments implements Packet, ToClientPacket {
     }
     
     public static int getY(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 4);
+        return mem.get(PacketIO.PROTO_INT, offset + 8);
     }
     
     public static int getZ(MemorySegment mem) {
@@ -86,7 +97,7 @@ public class SetChunkEnvironments implements Packet, ToClientPacket {
     }
     
     public static int getZ(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 8);
+        return mem.get(PacketIO.PROTO_INT, offset + 12);
     }
     
     public static byte[] getEnvironments(MemorySegment mem) {
@@ -94,7 +105,7 @@ public class SetChunkEnvironments implements Packet, ToClientPacket {
     }
     
     public static byte[] getEnvironments(MemorySegment mem, int offset) {
-        var off = offset + 12;
+        var off = offset + 16;
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("Environments");
         var len = (int) packed;
@@ -127,9 +138,9 @@ public class SetChunkEnvironments implements Packet, ToClientPacket {
     public static SetChunkEnvironments toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 12;
+        var varBase = offset + 16;
         var varPos = 0;
-        byte[] v3;
+        byte[] v4;
         {
             var off = varBase + varPos;
             var packed = VarInt.getWithLength(mem, off);
@@ -139,15 +150,16 @@ public class SetChunkEnvironments implements Packet, ToClientPacket {
             var lenOffset = (int) (packed >>> 32);
             if (off + lenOffset + len > mem.byteSize()) throw ProtocolException.bufferTooSmall("Environments", (int) java.lang.Math.min(off + lenOffset + len, Integer.MAX_VALUE), (int) mem.byteSize());
             off += lenOffset;
-            v3 = new byte[len];
-            MemorySegment.copy(mem, PacketIO.PROTO_BYTE, off, v3, 0, len);
+            v4 = new byte[len];
+            MemorySegment.copy(mem, PacketIO.PROTO_BYTE, off, v4, 0, len);
             varPos = off + len - varBase;
         }
         var result = new SetChunkEnvironments(
             mem.get(PacketIO.PROTO_INT, offset + 0),
             mem.get(PacketIO.PROTO_INT, offset + 4),
             mem.get(PacketIO.PROTO_INT, offset + 8),
-            v3
+            mem.get(PacketIO.PROTO_INT, offset + 12),
+            v4
         );
         if (cursor != null) cursor.position = varBase + varPos;
         return result;
@@ -155,10 +167,11 @@ public class SetChunkEnvironments implements Packet, ToClientPacket {
     @Override
     public int serialize(@Nonnull MemorySegment mem, int offset) {
         
-        mem.set(PacketIO.PROTO_INT, offset + 0, this.x);
-        mem.set(PacketIO.PROTO_INT, offset + 4, this.y);
-        mem.set(PacketIO.PROTO_INT, offset + 8, this.z);
-        var varOffset = offset + 12;
+        mem.set(PacketIO.PROTO_INT, offset + 0, this.chunkGridNetworkId);
+        mem.set(PacketIO.PROTO_INT, offset + 4, this.x);
+        mem.set(PacketIO.PROTO_INT, offset + 8, this.y);
+        mem.set(PacketIO.PROTO_INT, offset + 12, this.z);
+        var varOffset = offset + 16;
         if (environments.length > 196609) throw ProtocolException.arrayTooLong("Environments", environments.length, 196609);
         varOffset += VarInt.set(mem, varOffset, this.environments.length);
         
@@ -168,7 +181,7 @@ public class SetChunkEnvironments implements Packet, ToClientPacket {
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 12;
+        int size = 16;
         size += VarInt.size(environments.length) + environments.length * 1;
 
         return size;
@@ -176,6 +189,7 @@ public class SetChunkEnvironments implements Packet, ToClientPacket {
 
     public SetChunkEnvironments clone() {
         SetChunkEnvironments copy = new SetChunkEnvironments();
+        copy.chunkGridNetworkId = this.chunkGridNetworkId;
         copy.x = this.x;
         copy.y = this.y;
         copy.z = this.z;
@@ -188,12 +202,13 @@ public class SetChunkEnvironments implements Packet, ToClientPacket {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof SetChunkEnvironments other)) return false;
-        return this.x == other.x && this.y == other.y && this.z == other.z && java.util.Arrays.equals(this.environments, other.environments);
+        return this.chunkGridNetworkId == other.chunkGridNetworkId && this.x == other.x && this.y == other.y && this.z == other.z && java.util.Arrays.equals(this.environments, other.environments);
     }
 
     @Override
     public int hashCode() {
         int result = 1;
+        result = 31 * result + Integer.hashCode(chunkGridNetworkId);
         result = 31 * result + Integer.hashCode(x);
         result = 31 * result + Integer.hashCode(y);
         result = 31 * result + Integer.hashCode(z);

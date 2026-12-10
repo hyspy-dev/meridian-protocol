@@ -68,7 +68,7 @@ public class AddToServerPlayerList implements Packet, ToClientPacket {
         var len = (int) packed;
         if (len > 4096000) throw ProtocolException.arrayTooLong("Players", len, 4096000);
         var lenOffset = (int) (packed >>> 32);
-        if (off + lenOffset + (long) len * 42 > mem.byteSize()) throw ProtocolException.bufferTooSmall("Players", (int) java.lang.Math.min(off + lenOffset + (long) len * 42, Integer.MAX_VALUE), (int) mem.byteSize());
+        if (off + lenOffset + (long) len * 45 > mem.byteSize()) throw ProtocolException.bufferTooSmall("Players", (int) java.lang.Math.min(off + lenOffset + (long) len * 45, Integer.MAX_VALUE), (int) mem.byteSize());
         off += lenOffset;
         var data = new ServerPlayerListPlayer[len];
         for (var i = 0; i < len; i++) {
@@ -109,7 +109,7 @@ public class AddToServerPlayerList implements Packet, ToClientPacket {
             var len = (int) packed;
             if (len > 4096000) throw ProtocolException.arrayTooLong("Players", len, 4096000);
             var lenOffset = (int) (packed >>> 32);
-            if (off + lenOffset + (long) len * 42 > mem.byteSize()) throw ProtocolException.bufferTooSmall("Players", (int) java.lang.Math.min(off + lenOffset + (long) len * 42, Integer.MAX_VALUE), (int) mem.byteSize());
+            if (off + lenOffset + (long) len * 45 > mem.byteSize()) throw ProtocolException.bufferTooSmall("Players", (int) java.lang.Math.min(off + lenOffset + (long) len * 45, Integer.MAX_VALUE), (int) mem.byteSize());
             off += lenOffset;
             v0 = new ServerPlayerListPlayer[len];
             for (var i = 0; i < len; i++) {

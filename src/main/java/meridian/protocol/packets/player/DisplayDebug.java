@@ -20,9 +20,9 @@ public class DisplayDebug implements Packet, ToClientPacket {
     public static final boolean IS_COMPRESSED = false;
     public static final int NULLABLE_BIT_FIELD_SIZE = 1;
     public static final int FIXED_BLOCK_SIZE = 23;
-    public static final int VARIABLE_FIELD_COUNT = 2;
-    public static final int VARIABLE_BLOCK_START = 31;
-    public static final int MAX_SIZE = 32768041;
+    public static final int VARIABLE_FIELD_COUNT = 3;
+    public static final int VARIABLE_BLOCK_START = 35;
+    public static final int MAX_SIZE = 32784434;
 
     @Override
     public int getId() {
@@ -41,11 +41,12 @@ public class DisplayDebug implements Packet, ToClientPacket {
     @Nonnull public byte flags;
     @Nullable public float[] frustumProjection;
     public float opacity;
+    @Nullable public String text;
 
     public DisplayDebug() {
     }
 
-    public DisplayDebug(@Nonnull DebugShape shape, @Nullable float[] matrix, @Nonnull Vector3fc color, float time, @Nonnull byte flags, @Nullable float[] frustumProjection, float opacity) {
+    public DisplayDebug(@Nonnull DebugShape shape, @Nullable float[] matrix, @Nonnull Vector3fc color, float time, @Nonnull byte flags, @Nullable float[] frustumProjection, float opacity, @Nullable String text) {
         this.shape = shape;
         this.matrix = matrix;
         this.color = color;
@@ -53,6 +54,7 @@ public class DisplayDebug implements Packet, ToClientPacket {
         this.flags = flags;
         this.frustumProjection = frustumProjection;
         this.opacity = opacity;
+        this.text = text;
     }
 
     public DisplayDebug(@Nonnull DisplayDebug other) {
@@ -63,6 +65,7 @@ public class DisplayDebug implements Packet, ToClientPacket {
         this.flags = other.flags;
         this.frustumProjection = other.frustumProjection;
         this.opacity = other.opacity;
+        this.text = other.text;
     }
 
     /**
@@ -71,7 +74,7 @@ public class DisplayDebug implements Packet, ToClientPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("DisplayDebug", offset, (int) mem.byteSize());
-        long needed = (long) offset + 31;
+        long needed = (long) offset + 35;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("DisplayDebug", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -91,7 +94,7 @@ public class DisplayDebug implements Packet, ToClientPacket {
     @Nullable
     public static float[] getMatrix(MemorySegment mem, int offset) {
         if (!hasMatrix(mem, offset)) return null;
-        var off = offset + getValidatedOffset(mem, offset, 23, 31, "Matrix");
+        var off = offset + getValidatedOffset(mem, offset, 23, 35, "Matrix");
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("Matrix");
         var len = (int) packed;
@@ -136,7 +139,7 @@ public class DisplayDebug implements Packet, ToClientPacket {
     @Nullable
     public static float[] getFrustumProjection(MemorySegment mem, int offset) {
         if (!hasFrustumProjection(mem, offset)) return null;
-        var off = offset + getValidatedOffset(mem, offset, 27, 31, "FrustumProjection");
+        var off = offset + getValidatedOffset(mem, offset, 27, 35, "FrustumProjection");
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("FrustumProjection");
         var len = (int) packed;
@@ -157,6 +160,16 @@ public class DisplayDebug implements Packet, ToClientPacket {
         return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 19), "Opacity");
     }
     
+    @Nullable
+    public static String getText(MemorySegment mem) {
+        return getText(mem, 0);
+    }
+    
+    @Nullable
+    public static String getText(MemorySegment mem, int offset) {
+        return hasText(mem, offset) ? PacketIO.readVarString("Text", mem, offset + getValidatedOffset(mem, offset, 31, 35, "Text"), 4096): null;
+    }
+    
     public static boolean hasMatrix(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x01) != 0;
@@ -165,6 +178,11 @@ public class DisplayDebug implements Packet, ToClientPacket {
     public static boolean hasFrustumProjection(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x02) != 0;
+    }
+    
+    public static boolean hasText(MemorySegment mem, int offset) {
+        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
+        return (b & 0x04) != 0;
     }
     
     private static int getValidatedOffset(MemorySegment buffer, int base, int slotPosition, int varBlockStart, String fieldName) {
@@ -200,7 +218,7 @@ public class DisplayDebug implements Packet, ToClientPacket {
     public static DisplayDebug toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 31;
+        var varBase = offset + 35;
         var varPos = 0;
         float[] v1 = null;
         if (hasMatrix(mem, offset)) {
@@ -237,6 +255,17 @@ public class DisplayDebug implements Packet, ToClientPacket {
         } else {
             requireSlot(mem, offset + 27, -1, "FrustumProjection");
         }
+        
+        String v7 = null;
+        if (hasText(mem, offset)) {
+            requireSlot(mem, offset + 31, varPos, "Text");
+            var off = varBase + varPos;
+            var sp = VarInt.getWithLength(mem, off);
+            v7 = PacketIO.readVarString("Text", mem, off, 0, 4096, sp);
+            varPos += (int) sp + (int) (sp >>> 32);
+        } else {
+            requireSlot(mem, offset + 31, -1, "Text");
+        }
         var result = new DisplayDebug(
             DebugShape.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 1)),
             v1,
@@ -244,7 +273,8 @@ public class DisplayDebug implements Packet, ToClientPacket {
             PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 14), "Time"),
             mem.get(PacketIO.PROTO_BYTE, offset + 18),
             v5,
-            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 19), "Opacity")
+            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 19), "Opacity"),
+            v7
         );
         if (cursor != null) cursor.position = varBase + varPos;
         return result;
@@ -255,6 +285,7 @@ public class DisplayDebug implements Packet, ToClientPacket {
         nullBits = 0;
         if (this.matrix != null) nullBits |= 0x01;
         if (this.frustumProjection != null) nullBits |= 0x02;
+        if (this.text != null) nullBits |= 0x04;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
         mem.set(PacketIO.PROTO_BYTE, offset + 1, (byte) this.shape.getValue());
@@ -262,9 +293,9 @@ public class DisplayDebug implements Packet, ToClientPacket {
         PacketIO.requireFinite(this.time, "Time"); mem.set(PacketIO.PROTO_FLOAT, offset + 14, this.time);
         mem.set(PacketIO.PROTO_BYTE, offset + 18, this.flags);
         PacketIO.requireFinite(this.opacity, "Opacity"); mem.set(PacketIO.PROTO_FLOAT, offset + 19, this.opacity);
-        var varOffset = offset + 31;
+        var varOffset = offset + 35;
         if (this.matrix != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 23, varOffset - offset - 31);
+            mem.set(PacketIO.PROTO_INT, offset + 23, varOffset - offset - 35);
             if (matrix.length > 4096000) throw ProtocolException.arrayTooLong("Matrix", matrix.length, 4096000);
             varOffset += VarInt.set(mem, varOffset, this.matrix.length);
             
@@ -274,7 +305,7 @@ public class DisplayDebug implements Packet, ToClientPacket {
             mem.set(PacketIO.PROTO_INT, offset + 23, -1);
         }
         if (this.frustumProjection != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 27, varOffset - offset - 31);
+            mem.set(PacketIO.PROTO_INT, offset + 27, varOffset - offset - 35);
             if (frustumProjection.length > 4096000) throw ProtocolException.arrayTooLong("FrustumProjection", frustumProjection.length, 4096000);
             varOffset += VarInt.set(mem, varOffset, this.frustumProjection.length);
             
@@ -283,13 +314,20 @@ public class DisplayDebug implements Packet, ToClientPacket {
         } else {
             mem.set(PacketIO.PROTO_INT, offset + 27, -1);
         }
+        if (this.text != null) {
+            mem.set(PacketIO.PROTO_INT, offset + 31, varOffset - offset - 35);
+            varOffset += PacketIO.writeVarString(mem, varOffset, this.text, 4096);
+        } else {
+            mem.set(PacketIO.PROTO_INT, offset + 31, -1);
+        }
     
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 31;
+        int size = 35;
         if (matrix != null) size += VarInt.size(matrix.length) + matrix.length * 4;
     if (frustumProjection != null) size += VarInt.size(frustumProjection.length) + frustumProjection.length * 4;
+    if (text != null) size += PacketIO.stringSize(text);
 
         return size;
     }
@@ -303,6 +341,7 @@ public class DisplayDebug implements Packet, ToClientPacket {
         copy.flags = this.flags;
         copy.frustumProjection = this.frustumProjection != null ? java.util.Arrays.copyOf(this.frustumProjection, this.frustumProjection.length) : null;
         copy.opacity = this.opacity;
+        copy.text = this.text;
         return copy;
     }
 
@@ -311,7 +350,7 @@ public class DisplayDebug implements Packet, ToClientPacket {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof DisplayDebug other)) return false;
-        return java.util.Objects.equals(this.shape, other.shape) && java.util.Arrays.equals(this.matrix, other.matrix) && java.util.Objects.equals(this.color, other.color) && this.time == other.time && java.util.Objects.equals(this.flags, other.flags) && java.util.Arrays.equals(this.frustumProjection, other.frustumProjection) && this.opacity == other.opacity;
+        return java.util.Objects.equals(this.shape, other.shape) && java.util.Arrays.equals(this.matrix, other.matrix) && java.util.Objects.equals(this.color, other.color) && this.time == other.time && java.util.Objects.equals(this.flags, other.flags) && java.util.Arrays.equals(this.frustumProjection, other.frustumProjection) && this.opacity == other.opacity && java.util.Objects.equals(this.text, other.text);
     }
 
     @Override
@@ -324,6 +363,7 @@ public class DisplayDebug implements Packet, ToClientPacket {
         result = 31 * result + java.util.Objects.hashCode(flags);
         result = 31 * result + java.util.Arrays.hashCode(frustumProjection);
         result = 31 * result + Float.hashCode(opacity);
+        result = 31 * result + java.util.Objects.hashCode(text);
         return result;
     }
 

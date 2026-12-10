@@ -20,10 +20,10 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
     public static final int PACKET_ID = 152;
     public static final boolean IS_COMPRESSED = false;
     public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 48;
+    public static final int FIXED_BLOCK_SIZE = 52;
     public static final int VARIABLE_FIELD_COUNT = 1;
-    public static final int VARIABLE_BLOCK_START = 48;
-    public static final int MAX_SIZE = 16384053;
+    public static final int VARIABLE_BLOCK_START = 52;
+    public static final int MAX_SIZE = 16384057;
 
     @Override
     public int getId() {
@@ -36,6 +36,7 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
     }
 
     @Nullable public String particleSystemId;
+    @Nullable public Integer attachedChunkGridNetworkId;
     @Nullable public Position position;
     @Nullable public Direction rotation;
     public float scale;
@@ -45,8 +46,9 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
     public SpawnParticleSystem() {
     }
 
-    public SpawnParticleSystem(@Nullable String particleSystemId, @Nullable Position position, @Nullable Direction rotation, float scale, @Nullable Color color, float maxDuration) {
+    public SpawnParticleSystem(@Nullable String particleSystemId, @Nullable Integer attachedChunkGridNetworkId, @Nullable Position position, @Nullable Direction rotation, float scale, @Nullable Color color, float maxDuration) {
         this.particleSystemId = particleSystemId;
+        this.attachedChunkGridNetworkId = attachedChunkGridNetworkId;
         this.position = position;
         this.rotation = rotation;
         this.scale = scale;
@@ -56,6 +58,7 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
 
     public SpawnParticleSystem(@Nonnull SpawnParticleSystem other) {
         this.particleSystemId = other.particleSystemId;
+        this.attachedChunkGridNetworkId = other.attachedChunkGridNetworkId;
         this.position = other.position;
         this.rotation = other.rotation;
         this.scale = other.scale;
@@ -69,7 +72,7 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("SpawnParticleSystem", offset, (int) mem.byteSize());
-        long needed = (long) offset + 48;
+        long needed = (long) offset + 52;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("SpawnParticleSystem", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -80,7 +83,17 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
     
     @Nullable
     public static String getParticleSystemId(MemorySegment mem, int offset) {
-        return hasParticleSystemId(mem, offset) ? PacketIO.readVarString("ParticleSystemId", mem, offset + 48, 4096000): null;
+        return hasParticleSystemId(mem, offset) ? PacketIO.readVarString("ParticleSystemId", mem, offset + 52, 4096000): null;
+    }
+    
+    @Nullable
+    public static Integer getAttachedChunkGridNetworkId(MemorySegment mem) {
+        return getAttachedChunkGridNetworkId(mem, 0);
+    }
+    
+    @Nullable
+    public static Integer getAttachedChunkGridNetworkId(MemorySegment mem, int offset) {
+        return hasAttachedChunkGridNetworkId(mem, offset) ? mem.get(PacketIO.PROTO_INT, offset + 1): null;
     }
     
     @Nullable
@@ -90,7 +103,7 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
     
     @Nullable
     public static Position getPosition(MemorySegment mem, int offset) {
-        return hasPosition(mem, offset) ? Position.toObject(mem, offset + 1): null;
+        return hasPosition(mem, offset) ? Position.toObject(mem, offset + 5): null;
     }
     
     @Nullable
@@ -100,7 +113,7 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
     
     @Nullable
     public static Direction getRotation(MemorySegment mem, int offset) {
-        return hasRotation(mem, offset) ? Direction.toObject(mem, offset + 25): null;
+        return hasRotation(mem, offset) ? Direction.toObject(mem, offset + 29): null;
     }
     
     public static float getScale(MemorySegment mem) {
@@ -108,7 +121,7 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
     }
     
     public static float getScale(MemorySegment mem, int offset) {
-        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 37), "Scale");
+        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 41), "Scale");
     }
     
     @Nullable
@@ -118,7 +131,7 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
     
     @Nullable
     public static Color getColor(MemorySegment mem, int offset) {
-        return hasColor(mem, offset) ? Color.toObject(mem, offset + 41): null;
+        return hasColor(mem, offset) ? Color.toObject(mem, offset + 45): null;
     }
     
     public static float getMaxDuration(MemorySegment mem) {
@@ -126,27 +139,32 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
     }
     
     public static float getMaxDuration(MemorySegment mem, int offset) {
-        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 44), "MaxDuration");
+        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 48), "MaxDuration");
     }
     
-    public static boolean hasPosition(MemorySegment mem, int offset) {
+    public static boolean hasAttachedChunkGridNetworkId(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x01) != 0;
     }
     
-    public static boolean hasRotation(MemorySegment mem, int offset) {
+    public static boolean hasPosition(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x02) != 0;
     }
     
-    public static boolean hasColor(MemorySegment mem, int offset) {
+    public static boolean hasRotation(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x04) != 0;
     }
     
-    public static boolean hasParticleSystemId(MemorySegment mem, int offset) {
+    public static boolean hasColor(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x08) != 0;
+    }
+    
+    public static boolean hasParticleSystemId(MemorySegment mem, int offset) {
+        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
+        return (b & 0x10) != 0;
     }
     
     
@@ -167,7 +185,7 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
     public static SpawnParticleSystem toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 48;
+        var varBase = offset + 52;
         var varPos = 0;
         String v0 = null;
         if (hasParticleSystemId(mem, offset)) {
@@ -178,11 +196,12 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
         }
         var result = new SpawnParticleSystem(
             v0,
-            hasPosition(mem, offset) ? Position.toObject(mem, offset + 1) : null,
-            hasRotation(mem, offset) ? Direction.toObject(mem, offset + 25) : null,
-            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 37), "Scale"),
-            hasColor(mem, offset) ? Color.toObject(mem, offset + 41) : null,
-            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 44), "MaxDuration")
+            hasAttachedChunkGridNetworkId(mem, offset) ? mem.get(PacketIO.PROTO_INT, offset + 1) : null,
+            hasPosition(mem, offset) ? Position.toObject(mem, offset + 5) : null,
+            hasRotation(mem, offset) ? Direction.toObject(mem, offset + 29) : null,
+            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 41), "Scale"),
+            hasColor(mem, offset) ? Color.toObject(mem, offset + 45) : null,
+            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 48), "MaxDuration")
         );
         if (cursor != null) cursor.position = varBase + varPos;
         return result;
@@ -191,30 +210,36 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
     public int serialize(@Nonnull MemorySegment mem, int offset) {
         byte nullBits;
         nullBits = 0;
-        if (this.position != null) nullBits |= 0x01;
-        if (this.rotation != null) nullBits |= 0x02;
-        if (this.color != null) nullBits |= 0x04;
-        if (this.particleSystemId != null) nullBits |= 0x08;
+        if (this.attachedChunkGridNetworkId != null) nullBits |= 0x01;
+        if (this.position != null) nullBits |= 0x02;
+        if (this.rotation != null) nullBits |= 0x04;
+        if (this.color != null) nullBits |= 0x08;
+        if (this.particleSystemId != null) nullBits |= 0x10;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
-        if (this.position != null) {
-            this.position.serialize(mem, offset + 1);
+        if (this.attachedChunkGridNetworkId != null) {
+            mem.set(PacketIO.PROTO_INT, offset + 1, this.attachedChunkGridNetworkId);
         } else {
-            mem.asSlice(offset + 1, 24).fill((byte) 0); 
+            mem.asSlice(offset + 1, 4).fill((byte) 0); 
+        }
+        if (this.position != null) {
+            this.position.serialize(mem, offset + 5);
+        } else {
+            mem.asSlice(offset + 5, 24).fill((byte) 0); 
         }
         if (this.rotation != null) {
-            this.rotation.serialize(mem, offset + 25);
+            this.rotation.serialize(mem, offset + 29);
         } else {
-            mem.asSlice(offset + 25, 12).fill((byte) 0); 
+            mem.asSlice(offset + 29, 12).fill((byte) 0); 
         }
-        PacketIO.requireFinite(this.scale, "Scale"); mem.set(PacketIO.PROTO_FLOAT, offset + 37, this.scale);
+        PacketIO.requireFinite(this.scale, "Scale"); mem.set(PacketIO.PROTO_FLOAT, offset + 41, this.scale);
         if (this.color != null) {
-            this.color.serialize(mem, offset + 41);
+            this.color.serialize(mem, offset + 45);
         } else {
-            mem.asSlice(offset + 41, 3).fill((byte) 0); 
+            mem.asSlice(offset + 45, 3).fill((byte) 0); 
         }
-        PacketIO.requireFinite(this.maxDuration, "MaxDuration"); mem.set(PacketIO.PROTO_FLOAT, offset + 44, this.maxDuration);
-        var varOffset = offset + 48;
+        PacketIO.requireFinite(this.maxDuration, "MaxDuration"); mem.set(PacketIO.PROTO_FLOAT, offset + 48, this.maxDuration);
+        var varOffset = offset + 52;
         if (this.particleSystemId != null) {
             
             varOffset += PacketIO.writeVarString(mem, varOffset, this.particleSystemId, 4096000);
@@ -223,7 +248,7 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 48;
+        int size = 52;
         if (particleSystemId != null) size += PacketIO.stringSize(particleSystemId);
 
         return size;
@@ -232,6 +257,7 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
     public SpawnParticleSystem clone() {
         SpawnParticleSystem copy = new SpawnParticleSystem();
         copy.particleSystemId = this.particleSystemId;
+        copy.attachedChunkGridNetworkId = this.attachedChunkGridNetworkId;
         copy.position = this.position != null ? this.position.clone() : null;
         copy.rotation = this.rotation != null ? this.rotation.clone() : null;
         copy.scale = this.scale;
@@ -245,12 +271,12 @@ public class SpawnParticleSystem implements Packet, ToClientPacket {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof SpawnParticleSystem other)) return false;
-        return java.util.Objects.equals(this.particleSystemId, other.particleSystemId) && java.util.Objects.equals(this.position, other.position) && java.util.Objects.equals(this.rotation, other.rotation) && this.scale == other.scale && java.util.Objects.equals(this.color, other.color) && this.maxDuration == other.maxDuration;
+        return java.util.Objects.equals(this.particleSystemId, other.particleSystemId) && java.util.Objects.equals(this.attachedChunkGridNetworkId, other.attachedChunkGridNetworkId) && java.util.Objects.equals(this.position, other.position) && java.util.Objects.equals(this.rotation, other.rotation) && this.scale == other.scale && java.util.Objects.equals(this.color, other.color) && this.maxDuration == other.maxDuration;
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(particleSystemId, position, rotation, scale, color, maxDuration);
+        return java.util.Objects.hash(particleSystemId, attachedChunkGridNetworkId, position, rotation, scale, color, maxDuration);
     }
 
 }

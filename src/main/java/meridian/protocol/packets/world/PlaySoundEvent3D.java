@@ -19,10 +19,10 @@ public class PlaySoundEvent3D implements Packet, ToClientPacket {
     public static final int PACKET_ID = 155;
     public static final boolean IS_COMPRESSED = false;
     public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 38;
+    public static final int FIXED_BLOCK_SIZE = 42;
     public static final int VARIABLE_FIELD_COUNT = 0;
-    public static final int VARIABLE_BLOCK_START = 38;
-    public static final int MAX_SIZE = 38;
+    public static final int VARIABLE_BLOCK_START = 42;
+    public static final int MAX_SIZE = 42;
 
     @Override
     public int getId() {
@@ -36,6 +36,7 @@ public class PlaySoundEvent3D implements Packet, ToClientPacket {
 
     public int soundEventIndex;
     @Nonnull public SoundCategory category = SoundCategory.Music;
+    @Nullable public Integer attachedChunkGridNetworkId;
     @Nullable public Position position;
     public float volumeModifier;
     public float pitchModifier;
@@ -43,9 +44,10 @@ public class PlaySoundEvent3D implements Packet, ToClientPacket {
     public PlaySoundEvent3D() {
     }
 
-    public PlaySoundEvent3D(int soundEventIndex, @Nonnull SoundCategory category, @Nullable Position position, float volumeModifier, float pitchModifier) {
+    public PlaySoundEvent3D(int soundEventIndex, @Nonnull SoundCategory category, @Nullable Integer attachedChunkGridNetworkId, @Nullable Position position, float volumeModifier, float pitchModifier) {
         this.soundEventIndex = soundEventIndex;
         this.category = category;
+        this.attachedChunkGridNetworkId = attachedChunkGridNetworkId;
         this.position = position;
         this.volumeModifier = volumeModifier;
         this.pitchModifier = pitchModifier;
@@ -54,6 +56,7 @@ public class PlaySoundEvent3D implements Packet, ToClientPacket {
     public PlaySoundEvent3D(@Nonnull PlaySoundEvent3D other) {
         this.soundEventIndex = other.soundEventIndex;
         this.category = other.category;
+        this.attachedChunkGridNetworkId = other.attachedChunkGridNetworkId;
         this.position = other.position;
         this.volumeModifier = other.volumeModifier;
         this.pitchModifier = other.pitchModifier;
@@ -65,7 +68,7 @@ public class PlaySoundEvent3D implements Packet, ToClientPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("PlaySoundEvent3D", offset, (int) mem.byteSize());
-        long needed = (long) offset + 38;
+        long needed = (long) offset + 42;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("PlaySoundEvent3D", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -86,13 +89,23 @@ public class PlaySoundEvent3D implements Packet, ToClientPacket {
     }
     
     @Nullable
+    public static Integer getAttachedChunkGridNetworkId(MemorySegment mem) {
+        return getAttachedChunkGridNetworkId(mem, 0);
+    }
+    
+    @Nullable
+    public static Integer getAttachedChunkGridNetworkId(MemorySegment mem, int offset) {
+        return hasAttachedChunkGridNetworkId(mem, offset) ? mem.get(PacketIO.PROTO_INT, offset + 6): null;
+    }
+    
+    @Nullable
     public static Position getPosition(MemorySegment mem) {
         return getPosition(mem, 0);
     }
     
     @Nullable
     public static Position getPosition(MemorySegment mem, int offset) {
-        return hasPosition(mem, offset) ? Position.toObject(mem, offset + 6): null;
+        return hasPosition(mem, offset) ? Position.toObject(mem, offset + 10): null;
     }
     
     public static float getVolumeModifier(MemorySegment mem) {
@@ -100,7 +113,7 @@ public class PlaySoundEvent3D implements Packet, ToClientPacket {
     }
     
     public static float getVolumeModifier(MemorySegment mem, int offset) {
-        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 30), "VolumeModifier");
+        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 34), "VolumeModifier");
     }
     
     public static float getPitchModifier(MemorySegment mem) {
@@ -108,12 +121,17 @@ public class PlaySoundEvent3D implements Packet, ToClientPacket {
     }
     
     public static float getPitchModifier(MemorySegment mem, int offset) {
-        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 34), "PitchModifier");
+        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 38), "PitchModifier");
+    }
+    
+    public static boolean hasAttachedChunkGridNetworkId(MemorySegment mem, int offset) {
+        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
+        return (b & 0x01) != 0;
     }
     
     public static boolean hasPosition(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x01) != 0;
+        return (b & 0x02) != 0;
     }
     
     
@@ -137,42 +155,50 @@ public class PlaySoundEvent3D implements Packet, ToClientPacket {
         var result = new PlaySoundEvent3D(
             mem.get(PacketIO.PROTO_INT, offset + 1),
             SoundCategory.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 5)),
-            hasPosition(mem, offset) ? Position.toObject(mem, offset + 6) : null,
-            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 30), "VolumeModifier"),
-            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 34), "PitchModifier")
+            hasAttachedChunkGridNetworkId(mem, offset) ? mem.get(PacketIO.PROTO_INT, offset + 6) : null,
+            hasPosition(mem, offset) ? Position.toObject(mem, offset + 10) : null,
+            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 34), "VolumeModifier"),
+            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 38), "PitchModifier")
         );
-        if (cursor != null) cursor.position = offset + 38;
+        if (cursor != null) cursor.position = offset + 42;
         return result;
     }
     @Override
     public int serialize(@Nonnull MemorySegment mem, int offset) {
         byte nullBits;
         nullBits = 0;
-        if (this.position != null) nullBits |= 0x01;
+        if (this.attachedChunkGridNetworkId != null) nullBits |= 0x01;
+        if (this.position != null) nullBits |= 0x02;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
         mem.set(PacketIO.PROTO_INT, offset + 1, this.soundEventIndex);
         mem.set(PacketIO.PROTO_BYTE, offset + 5, (byte) this.category.getValue());
-        if (this.position != null) {
-            this.position.serialize(mem, offset + 6);
+        if (this.attachedChunkGridNetworkId != null) {
+            mem.set(PacketIO.PROTO_INT, offset + 6, this.attachedChunkGridNetworkId);
         } else {
-            mem.asSlice(offset + 6, 24).fill((byte) 0); 
+            mem.asSlice(offset + 6, 4).fill((byte) 0); 
         }
-        PacketIO.requireFinite(this.volumeModifier, "VolumeModifier"); mem.set(PacketIO.PROTO_FLOAT, offset + 30, this.volumeModifier);
-        PacketIO.requireFinite(this.pitchModifier, "PitchModifier"); mem.set(PacketIO.PROTO_FLOAT, offset + 34, this.pitchModifier);
+        if (this.position != null) {
+            this.position.serialize(mem, offset + 10);
+        } else {
+            mem.asSlice(offset + 10, 24).fill((byte) 0); 
+        }
+        PacketIO.requireFinite(this.volumeModifier, "VolumeModifier"); mem.set(PacketIO.PROTO_FLOAT, offset + 34, this.volumeModifier);
+        PacketIO.requireFinite(this.pitchModifier, "PitchModifier"); mem.set(PacketIO.PROTO_FLOAT, offset + 38, this.pitchModifier);
         
         
     
-       return 38;
+       return 42;
     }
     public int computeSize() {
-        return 38;
+        return 42;
     }
 
     public PlaySoundEvent3D clone() {
         PlaySoundEvent3D copy = new PlaySoundEvent3D();
         copy.soundEventIndex = this.soundEventIndex;
         copy.category = this.category;
+        copy.attachedChunkGridNetworkId = this.attachedChunkGridNetworkId;
         copy.position = this.position != null ? this.position.clone() : null;
         copy.volumeModifier = this.volumeModifier;
         copy.pitchModifier = this.pitchModifier;
@@ -184,12 +210,12 @@ public class PlaySoundEvent3D implements Packet, ToClientPacket {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof PlaySoundEvent3D other)) return false;
-        return this.soundEventIndex == other.soundEventIndex && java.util.Objects.equals(this.category, other.category) && java.util.Objects.equals(this.position, other.position) && this.volumeModifier == other.volumeModifier && this.pitchModifier == other.pitchModifier;
+        return this.soundEventIndex == other.soundEventIndex && java.util.Objects.equals(this.category, other.category) && java.util.Objects.equals(this.attachedChunkGridNetworkId, other.attachedChunkGridNetworkId) && java.util.Objects.equals(this.position, other.position) && this.volumeModifier == other.volumeModifier && this.pitchModifier == other.pitchModifier;
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(soundEventIndex, category, position, volumeModifier, pitchModifier);
+        return java.util.Objects.hash(soundEventIndex, category, attachedChunkGridNetworkId, position, volumeModifier, pitchModifier);
     }
 
 }

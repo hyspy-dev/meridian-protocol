@@ -21,11 +21,11 @@ public class FluidFX {
     @Nullable public String id;
     @Nonnull public ShaderType shader = ShaderType.None;
     @Nonnull public FluidFog fogMode = FluidFog.Color;
-    @Nullable public Color fogColor;
-    @Nullable public NearFar fogDistance;
+    @Nonnull public Color fogColor = new Color();
+    @Nonnull public NearFar fogDistance = new NearFar();
     public float fogDepthStart;
     public float fogDepthFalloff;
-    @Nullable public Color colorFilter;
+    @Nonnull public Color colorFilter = new Color();
     public float colorSaturation;
     public float distortionAmplitude;
     public float distortionFrequency;
@@ -35,7 +35,7 @@ public class FluidFX {
     public FluidFX() {
     }
 
-    public FluidFX(@Nullable String id, @Nonnull ShaderType shader, @Nonnull FluidFog fogMode, @Nullable Color fogColor, @Nullable NearFar fogDistance, float fogDepthStart, float fogDepthFalloff, @Nullable Color colorFilter, float colorSaturation, float distortionAmplitude, float distortionFrequency, @Nullable FluidParticle particle, @Nullable FluidFXMovementSettings movementSettings) {
+    public FluidFX(@Nullable String id, @Nonnull ShaderType shader, @Nonnull FluidFog fogMode, @Nonnull Color fogColor, @Nonnull NearFar fogDistance, float fogDepthStart, float fogDepthFalloff, @Nonnull Color colorFilter, float colorSaturation, float distortionAmplitude, float distortionFrequency, @Nullable FluidParticle particle, @Nullable FluidFXMovementSettings movementSettings) {
         this.id = id;
         this.shader = shader;
         this.fogMode = fogMode;
@@ -103,24 +103,20 @@ public class FluidFX {
         return FluidFog.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 2));
     }
     
-    @Nullable
     public static Color getFogColor(MemorySegment mem) {
         return getFogColor(mem, 0);
     }
     
-    @Nullable
     public static Color getFogColor(MemorySegment mem, int offset) {
-        return hasFogColor(mem, offset) ? Color.toObject(mem, offset + 3): null;
+        return Color.toObject(mem, offset + 3);
     }
     
-    @Nullable
     public static NearFar getFogDistance(MemorySegment mem) {
         return getFogDistance(mem, 0);
     }
     
-    @Nullable
     public static NearFar getFogDistance(MemorySegment mem, int offset) {
-        return hasFogDistance(mem, offset) ? NearFar.toObject(mem, offset + 6): null;
+        return NearFar.toObject(mem, offset + 6);
     }
     
     public static float getFogDepthStart(MemorySegment mem) {
@@ -139,14 +135,12 @@ public class FluidFX {
         return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 18), "FogDepthFalloff");
     }
     
-    @Nullable
     public static Color getColorFilter(MemorySegment mem) {
         return getColorFilter(mem, 0);
     }
     
-    @Nullable
     public static Color getColorFilter(MemorySegment mem, int offset) {
-        return hasColorFilter(mem, offset) ? Color.toObject(mem, offset + 22): null;
+        return Color.toObject(mem, offset + 22);
     }
     
     public static float getColorSaturation(MemorySegment mem) {
@@ -193,34 +187,19 @@ public class FluidFX {
         return hasMovementSettings(mem, offset) ? FluidFXMovementSettings.toObject(mem, offset + 37): null;
     }
     
-    public static boolean hasFogColor(MemorySegment mem, int offset) {
+    public static boolean hasMovementSettings(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x01) != 0;
     }
     
-    public static boolean hasFogDistance(MemorySegment mem, int offset) {
+    public static boolean hasId(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
         return (b & 0x02) != 0;
     }
     
-    public static boolean hasColorFilter(MemorySegment mem, int offset) {
-        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x04) != 0;
-    }
-    
-    public static boolean hasMovementSettings(MemorySegment mem, int offset) {
-        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x08) != 0;
-    }
-    
-    public static boolean hasId(MemorySegment mem, int offset) {
-        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x10) != 0;
-    }
-    
     public static boolean hasParticle(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x20) != 0;
+        return (b & 0x04) != 0;
     }
     
     private static int getValidatedOffset(MemorySegment buffer, int base, int slotPosition, int varBlockStart, String fieldName) {
@@ -282,11 +261,11 @@ public class FluidFX {
             v0,
             ShaderType.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 1)),
             FluidFog.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 2)),
-            hasFogColor(mem, offset) ? Color.toObject(mem, offset + 3) : null,
-            hasFogDistance(mem, offset) ? NearFar.toObject(mem, offset + 6) : null,
+            Color.toObject(mem, offset + 3),
+            NearFar.toObject(mem, offset + 6),
             PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 14), "FogDepthStart"),
             PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 18), "FogDepthFalloff"),
-            hasColorFilter(mem, offset) ? Color.toObject(mem, offset + 22) : null,
+            Color.toObject(mem, offset + 22),
             PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 25), "ColorSaturation"),
             PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 29), "DistortionAmplitude"),
             PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 33), "DistortionFrequency"),
@@ -299,33 +278,18 @@ public class FluidFX {
     public int serialize(@Nonnull MemorySegment mem, int offset) {
         byte nullBits;
         nullBits = 0;
-        if (this.fogColor != null) nullBits |= 0x01;
-        if (this.fogDistance != null) nullBits |= 0x02;
-        if (this.colorFilter != null) nullBits |= 0x04;
-        if (this.movementSettings != null) nullBits |= 0x08;
-        if (this.id != null) nullBits |= 0x10;
-        if (this.particle != null) nullBits |= 0x20;
+        if (this.movementSettings != null) nullBits |= 0x01;
+        if (this.id != null) nullBits |= 0x02;
+        if (this.particle != null) nullBits |= 0x04;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
         mem.set(PacketIO.PROTO_BYTE, offset + 1, (byte) this.shader.getValue());
         mem.set(PacketIO.PROTO_BYTE, offset + 2, (byte) this.fogMode.getValue());
-        if (this.fogColor != null) {
-            this.fogColor.serialize(mem, offset + 3);
-        } else {
-            mem.asSlice(offset + 3, 3).fill((byte) 0); 
-        }
-        if (this.fogDistance != null) {
-            this.fogDistance.serialize(mem, offset + 6);
-        } else {
-            mem.asSlice(offset + 6, 8).fill((byte) 0); 
-        }
+        this.fogColor.serialize(mem, offset + 3);
+        this.fogDistance.serialize(mem, offset + 6);
         PacketIO.requireFinite(this.fogDepthStart, "FogDepthStart"); mem.set(PacketIO.PROTO_FLOAT, offset + 14, this.fogDepthStart);
         PacketIO.requireFinite(this.fogDepthFalloff, "FogDepthFalloff"); mem.set(PacketIO.PROTO_FLOAT, offset + 18, this.fogDepthFalloff);
-        if (this.colorFilter != null) {
-            this.colorFilter.serialize(mem, offset + 22);
-        } else {
-            mem.asSlice(offset + 22, 3).fill((byte) 0); 
-        }
+        this.colorFilter.serialize(mem, offset + 22);
         PacketIO.requireFinite(this.colorSaturation, "ColorSaturation"); mem.set(PacketIO.PROTO_FLOAT, offset + 25, this.colorSaturation);
         PacketIO.requireFinite(this.distortionAmplitude, "DistortionAmplitude"); mem.set(PacketIO.PROTO_FLOAT, offset + 29, this.distortionAmplitude);
         PacketIO.requireFinite(this.distortionFrequency, "DistortionFrequency"); mem.set(PacketIO.PROTO_FLOAT, offset + 33, this.distortionFrequency);
@@ -363,11 +327,11 @@ public class FluidFX {
         copy.id = this.id;
         copy.shader = this.shader;
         copy.fogMode = this.fogMode;
-        copy.fogColor = this.fogColor != null ? this.fogColor.clone() : null;
-        copy.fogDistance = this.fogDistance != null ? this.fogDistance.clone() : null;
+        copy.fogColor = this.fogColor.clone();
+        copy.fogDistance = this.fogDistance.clone();
         copy.fogDepthStart = this.fogDepthStart;
         copy.fogDepthFalloff = this.fogDepthFalloff;
-        copy.colorFilter = this.colorFilter != null ? this.colorFilter.clone() : null;
+        copy.colorFilter = this.colorFilter.clone();
         copy.colorSaturation = this.colorSaturation;
         copy.distortionAmplitude = this.distortionAmplitude;
         copy.distortionFrequency = this.distortionFrequency;

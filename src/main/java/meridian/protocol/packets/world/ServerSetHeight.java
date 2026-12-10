@@ -18,10 +18,10 @@ public class ServerSetHeight implements Packet, ToClientPacket {
     public static final int PACKET_ID = 183;
     public static final boolean IS_COMPRESSED = false;
     public static final int NULLABLE_BIT_FIELD_SIZE = 0;
-    public static final int FIXED_BLOCK_SIZE = 12;
+    public static final int FIXED_BLOCK_SIZE = 16;
     public static final int VARIABLE_FIELD_COUNT = 0;
-    public static final int VARIABLE_BLOCK_START = 12;
-    public static final int MAX_SIZE = 12;
+    public static final int VARIABLE_BLOCK_START = 16;
+    public static final int MAX_SIZE = 16;
 
     @Override
     public int getId() {
@@ -33,6 +33,7 @@ public class ServerSetHeight implements Packet, ToClientPacket {
         return NetworkChannel.Chunks;
     }
 
+    public int chunkGridNetworkId;
     public int x;
     public int z;
     public int height;
@@ -40,13 +41,15 @@ public class ServerSetHeight implements Packet, ToClientPacket {
     public ServerSetHeight() {
     }
 
-    public ServerSetHeight(int x, int z, int height) {
+    public ServerSetHeight(int chunkGridNetworkId, int x, int z, int height) {
+        this.chunkGridNetworkId = chunkGridNetworkId;
         this.x = x;
         this.z = z;
         this.height = height;
     }
 
     public ServerSetHeight(@Nonnull ServerSetHeight other) {
+        this.chunkGridNetworkId = other.chunkGridNetworkId;
         this.x = other.x;
         this.z = other.z;
         this.height = other.height;
@@ -58,8 +61,16 @@ public class ServerSetHeight implements Packet, ToClientPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("ServerSetHeight", offset, (int) mem.byteSize());
-        long needed = (long) offset + 12;
+        long needed = (long) offset + 16;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("ServerSetHeight", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem) {
+        return getChunkGridNetworkId(mem, 0);
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem, int offset) {
+        return mem.get(PacketIO.PROTO_INT, offset + 0);
     }
     
     public static int getX(MemorySegment mem) {
@@ -67,7 +78,7 @@ public class ServerSetHeight implements Packet, ToClientPacket {
     }
     
     public static int getX(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 0);
+        return mem.get(PacketIO.PROTO_INT, offset + 4);
     }
     
     public static int getZ(MemorySegment mem) {
@@ -75,7 +86,7 @@ public class ServerSetHeight implements Packet, ToClientPacket {
     }
     
     public static int getZ(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 4);
+        return mem.get(PacketIO.PROTO_INT, offset + 8);
     }
     
     public static int getHeight(MemorySegment mem) {
@@ -83,7 +94,7 @@ public class ServerSetHeight implements Packet, ToClientPacket {
     }
     
     public static int getHeight(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 8);
+        return mem.get(PacketIO.PROTO_INT, offset + 12);
     }
     
     
@@ -109,28 +120,31 @@ public class ServerSetHeight implements Packet, ToClientPacket {
         var result = new ServerSetHeight(
             mem.get(PacketIO.PROTO_INT, offset + 0),
             mem.get(PacketIO.PROTO_INT, offset + 4),
-            mem.get(PacketIO.PROTO_INT, offset + 8)
+            mem.get(PacketIO.PROTO_INT, offset + 8),
+            mem.get(PacketIO.PROTO_INT, offset + 12)
         );
-        if (cursor != null) cursor.position = offset + 12;
+        if (cursor != null) cursor.position = offset + 16;
         return result;
     }
     @Override
     public int serialize(@Nonnull MemorySegment mem, int offset) {
         
-        mem.set(PacketIO.PROTO_INT, offset + 0, this.x);
-        mem.set(PacketIO.PROTO_INT, offset + 4, this.z);
-        mem.set(PacketIO.PROTO_INT, offset + 8, this.height);
+        mem.set(PacketIO.PROTO_INT, offset + 0, this.chunkGridNetworkId);
+        mem.set(PacketIO.PROTO_INT, offset + 4, this.x);
+        mem.set(PacketIO.PROTO_INT, offset + 8, this.z);
+        mem.set(PacketIO.PROTO_INT, offset + 12, this.height);
         
         
     
-       return 12;
+       return 16;
     }
     public int computeSize() {
-        return 12;
+        return 16;
     }
 
     public ServerSetHeight clone() {
         ServerSetHeight copy = new ServerSetHeight();
+        copy.chunkGridNetworkId = this.chunkGridNetworkId;
         copy.x = this.x;
         copy.z = this.z;
         copy.height = this.height;
@@ -142,12 +156,12 @@ public class ServerSetHeight implements Packet, ToClientPacket {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof ServerSetHeight other)) return false;
-        return this.x == other.x && this.z == other.z && this.height == other.height;
+        return this.chunkGridNetworkId == other.chunkGridNetworkId && this.x == other.x && this.z == other.z && this.height == other.height;
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(x, z, height);
+        return java.util.Objects.hash(chunkGridNetworkId, x, z, height);
     }
 
 }

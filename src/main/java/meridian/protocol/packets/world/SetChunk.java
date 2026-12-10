@@ -18,10 +18,10 @@ public class SetChunk implements Packet, ToClientPacket {
     public static final int PACKET_ID = 131;
     public static final boolean IS_COMPRESSED = true;
     public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 13;
+    public static final int FIXED_BLOCK_SIZE = 17;
     public static final int VARIABLE_FIELD_COUNT = 3;
-    public static final int VARIABLE_BLOCK_START = 25;
-    public static final int MAX_SIZE = 12288040;
+    public static final int VARIABLE_BLOCK_START = 29;
+    public static final int MAX_SIZE = 12288044;
 
     @Override
     public int getId() {
@@ -33,6 +33,7 @@ public class SetChunk implements Packet, ToClientPacket {
         return NetworkChannel.Chunks;
     }
 
+    public int chunkGridNetworkId;
     public int x;
     public int y;
     public int z;
@@ -43,7 +44,8 @@ public class SetChunk implements Packet, ToClientPacket {
     public SetChunk() {
     }
 
-    public SetChunk(int x, int y, int z, @Nullable byte[] localLight, @Nullable byte[] globalLight, @Nullable byte[] data) {
+    public SetChunk(int chunkGridNetworkId, int x, int y, int z, @Nullable byte[] localLight, @Nullable byte[] globalLight, @Nullable byte[] data) {
+        this.chunkGridNetworkId = chunkGridNetworkId;
         this.x = x;
         this.y = y;
         this.z = z;
@@ -53,6 +55,7 @@ public class SetChunk implements Packet, ToClientPacket {
     }
 
     public SetChunk(@Nonnull SetChunk other) {
+        this.chunkGridNetworkId = other.chunkGridNetworkId;
         this.x = other.x;
         this.y = other.y;
         this.z = other.z;
@@ -67,8 +70,16 @@ public class SetChunk implements Packet, ToClientPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("SetChunk", offset, (int) mem.byteSize());
-        long needed = (long) offset + 25;
+        long needed = (long) offset + 29;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("SetChunk", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem) {
+        return getChunkGridNetworkId(mem, 0);
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem, int offset) {
+        return mem.get(PacketIO.PROTO_INT, offset + 1);
     }
     
     public static int getX(MemorySegment mem) {
@@ -76,7 +87,7 @@ public class SetChunk implements Packet, ToClientPacket {
     }
     
     public static int getX(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 1);
+        return mem.get(PacketIO.PROTO_INT, offset + 5);
     }
     
     public static int getY(MemorySegment mem) {
@@ -84,7 +95,7 @@ public class SetChunk implements Packet, ToClientPacket {
     }
     
     public static int getY(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 5);
+        return mem.get(PacketIO.PROTO_INT, offset + 9);
     }
     
     public static int getZ(MemorySegment mem) {
@@ -92,7 +103,7 @@ public class SetChunk implements Packet, ToClientPacket {
     }
     
     public static int getZ(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 9);
+        return mem.get(PacketIO.PROTO_INT, offset + 13);
     }
     
     @Nullable
@@ -103,7 +114,7 @@ public class SetChunk implements Packet, ToClientPacket {
     @Nullable
     public static byte[] getLocalLight(MemorySegment mem, int offset) {
         if (!hasLocalLight(mem, offset)) return null;
-        var off = offset + getValidatedOffset(mem, offset, 13, 25, "LocalLight");
+        var off = offset + getValidatedOffset(mem, offset, 17, 29, "LocalLight");
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("LocalLight");
         var len = (int) packed;
@@ -124,7 +135,7 @@ public class SetChunk implements Packet, ToClientPacket {
     @Nullable
     public static byte[] getGlobalLight(MemorySegment mem, int offset) {
         if (!hasGlobalLight(mem, offset)) return null;
-        var off = offset + getValidatedOffset(mem, offset, 17, 25, "GlobalLight");
+        var off = offset + getValidatedOffset(mem, offset, 21, 29, "GlobalLight");
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("GlobalLight");
         var len = (int) packed;
@@ -145,7 +156,7 @@ public class SetChunk implements Packet, ToClientPacket {
     @Nullable
     public static byte[] getData(MemorySegment mem, int offset) {
         if (!hasData(mem, offset)) return null;
-        var off = offset + getValidatedOffset(mem, offset, 21, 25, "Data");
+        var off = offset + getValidatedOffset(mem, offset, 25, 29, "Data");
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("Data");
         var len = (int) packed;
@@ -206,11 +217,11 @@ public class SetChunk implements Packet, ToClientPacket {
     public static SetChunk toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 25;
+        var varBase = offset + 29;
         var varPos = 0;
-        byte[] v3 = null;
+        byte[] v4 = null;
         if (hasLocalLight(mem, offset)) {
-            requireSlot(mem, offset + 13, varPos, "LocalLight");
+            requireSlot(mem, offset + 17, varPos, "LocalLight");
             var off = varBase + varPos;
             var packed = VarInt.getWithLength(mem, off);
             if (packed == -1L) throw ProtocolException.invalidVarInt("LocalLight");
@@ -219,16 +230,16 @@ public class SetChunk implements Packet, ToClientPacket {
             var lenOffset = (int) (packed >>> 32);
             if (off + lenOffset + len > mem.byteSize()) throw ProtocolException.bufferTooSmall("LocalLight", (int) java.lang.Math.min(off + lenOffset + len, Integer.MAX_VALUE), (int) mem.byteSize());
             off += lenOffset;
-            v3 = new byte[len];
-            MemorySegment.copy(mem, PacketIO.PROTO_BYTE, off, v3, 0, len);
+            v4 = new byte[len];
+            MemorySegment.copy(mem, PacketIO.PROTO_BYTE, off, v4, 0, len);
             varPos = off + len - varBase;
         } else {
-            requireSlot(mem, offset + 13, -1, "LocalLight");
+            requireSlot(mem, offset + 17, -1, "LocalLight");
         }
         
-        byte[] v4 = null;
+        byte[] v5 = null;
         if (hasGlobalLight(mem, offset)) {
-            requireSlot(mem, offset + 17, varPos, "GlobalLight");
+            requireSlot(mem, offset + 21, varPos, "GlobalLight");
             var off = varBase + varPos;
             var packed = VarInt.getWithLength(mem, off);
             if (packed == -1L) throw ProtocolException.invalidVarInt("GlobalLight");
@@ -237,16 +248,16 @@ public class SetChunk implements Packet, ToClientPacket {
             var lenOffset = (int) (packed >>> 32);
             if (off + lenOffset + len > mem.byteSize()) throw ProtocolException.bufferTooSmall("GlobalLight", (int) java.lang.Math.min(off + lenOffset + len, Integer.MAX_VALUE), (int) mem.byteSize());
             off += lenOffset;
-            v4 = new byte[len];
-            MemorySegment.copy(mem, PacketIO.PROTO_BYTE, off, v4, 0, len);
+            v5 = new byte[len];
+            MemorySegment.copy(mem, PacketIO.PROTO_BYTE, off, v5, 0, len);
             varPos = off + len - varBase;
         } else {
-            requireSlot(mem, offset + 17, -1, "GlobalLight");
+            requireSlot(mem, offset + 21, -1, "GlobalLight");
         }
         
-        byte[] v5 = null;
+        byte[] v6 = null;
         if (hasData(mem, offset)) {
-            requireSlot(mem, offset + 21, varPos, "Data");
+            requireSlot(mem, offset + 25, varPos, "Data");
             var off = varBase + varPos;
             var packed = VarInt.getWithLength(mem, off);
             if (packed == -1L) throw ProtocolException.invalidVarInt("Data");
@@ -255,19 +266,20 @@ public class SetChunk implements Packet, ToClientPacket {
             var lenOffset = (int) (packed >>> 32);
             if (off + lenOffset + len > mem.byteSize()) throw ProtocolException.bufferTooSmall("Data", (int) java.lang.Math.min(off + lenOffset + len, Integer.MAX_VALUE), (int) mem.byteSize());
             off += lenOffset;
-            v5 = new byte[len];
-            MemorySegment.copy(mem, PacketIO.PROTO_BYTE, off, v5, 0, len);
+            v6 = new byte[len];
+            MemorySegment.copy(mem, PacketIO.PROTO_BYTE, off, v6, 0, len);
             varPos = off + len - varBase;
         } else {
-            requireSlot(mem, offset + 21, -1, "Data");
+            requireSlot(mem, offset + 25, -1, "Data");
         }
         var result = new SetChunk(
             mem.get(PacketIO.PROTO_INT, offset + 1),
             mem.get(PacketIO.PROTO_INT, offset + 5),
             mem.get(PacketIO.PROTO_INT, offset + 9),
-            v3,
+            mem.get(PacketIO.PROTO_INT, offset + 13),
             v4,
-            v5
+            v5,
+            v6
         );
         if (cursor != null) cursor.position = varBase + varPos;
         return result;
@@ -281,45 +293,46 @@ public class SetChunk implements Packet, ToClientPacket {
         if (this.data != null) nullBits |= 0x04;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
-        mem.set(PacketIO.PROTO_INT, offset + 1, this.x);
-        mem.set(PacketIO.PROTO_INT, offset + 5, this.y);
-        mem.set(PacketIO.PROTO_INT, offset + 9, this.z);
-        var varOffset = offset + 25;
+        mem.set(PacketIO.PROTO_INT, offset + 1, this.chunkGridNetworkId);
+        mem.set(PacketIO.PROTO_INT, offset + 5, this.x);
+        mem.set(PacketIO.PROTO_INT, offset + 9, this.y);
+        mem.set(PacketIO.PROTO_INT, offset + 13, this.z);
+        var varOffset = offset + 29;
         if (this.localLight != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 13, varOffset - offset - 25);
+            mem.set(PacketIO.PROTO_INT, offset + 17, varOffset - offset - 29);
             if (localLight.length > 4096000) throw ProtocolException.arrayTooLong("LocalLight", localLight.length, 4096000);
             varOffset += VarInt.set(mem, varOffset, this.localLight.length);
             
             MemorySegment.copy(this.localLight, 0, mem, PacketIO.PROTO_BYTE, varOffset, this.localLight.length);
             varOffset += this.localLight.length * 1;
         } else {
-            mem.set(PacketIO.PROTO_INT, offset + 13, -1);
+            mem.set(PacketIO.PROTO_INT, offset + 17, -1);
         }
         if (this.globalLight != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 17, varOffset - offset - 25);
+            mem.set(PacketIO.PROTO_INT, offset + 21, varOffset - offset - 29);
             if (globalLight.length > 4096000) throw ProtocolException.arrayTooLong("GlobalLight", globalLight.length, 4096000);
             varOffset += VarInt.set(mem, varOffset, this.globalLight.length);
             
             MemorySegment.copy(this.globalLight, 0, mem, PacketIO.PROTO_BYTE, varOffset, this.globalLight.length);
             varOffset += this.globalLight.length * 1;
         } else {
-            mem.set(PacketIO.PROTO_INT, offset + 17, -1);
+            mem.set(PacketIO.PROTO_INT, offset + 21, -1);
         }
         if (this.data != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 21, varOffset - offset - 25);
+            mem.set(PacketIO.PROTO_INT, offset + 25, varOffset - offset - 29);
             if (data.length > 4096000) throw ProtocolException.arrayTooLong("Data", data.length, 4096000);
             varOffset += VarInt.set(mem, varOffset, this.data.length);
             
             MemorySegment.copy(this.data, 0, mem, PacketIO.PROTO_BYTE, varOffset, this.data.length);
             varOffset += this.data.length * 1;
         } else {
-            mem.set(PacketIO.PROTO_INT, offset + 21, -1);
+            mem.set(PacketIO.PROTO_INT, offset + 25, -1);
         }
     
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 25;
+        int size = 29;
         if (localLight != null) size += VarInt.size(localLight.length) + localLight.length * 1;
     if (globalLight != null) size += VarInt.size(globalLight.length) + globalLight.length * 1;
     if (data != null) size += VarInt.size(data.length) + data.length * 1;
@@ -329,6 +342,7 @@ public class SetChunk implements Packet, ToClientPacket {
 
     public SetChunk clone() {
         SetChunk copy = new SetChunk();
+        copy.chunkGridNetworkId = this.chunkGridNetworkId;
         copy.x = this.x;
         copy.y = this.y;
         copy.z = this.z;
@@ -343,12 +357,13 @@ public class SetChunk implements Packet, ToClientPacket {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof SetChunk other)) return false;
-        return this.x == other.x && this.y == other.y && this.z == other.z && java.util.Arrays.equals(this.localLight, other.localLight) && java.util.Arrays.equals(this.globalLight, other.globalLight) && java.util.Arrays.equals(this.data, other.data);
+        return this.chunkGridNetworkId == other.chunkGridNetworkId && this.x == other.x && this.y == other.y && this.z == other.z && java.util.Arrays.equals(this.localLight, other.localLight) && java.util.Arrays.equals(this.globalLight, other.globalLight) && java.util.Arrays.equals(this.data, other.data);
     }
 
     @Override
     public int hashCode() {
         int result = 1;
+        result = 31 * result + Integer.hashCode(chunkGridNetworkId);
         result = 31 * result + Integer.hashCode(x);
         result = 31 * result + Integer.hashCode(y);
         result = 31 * result + Integer.hashCode(z);

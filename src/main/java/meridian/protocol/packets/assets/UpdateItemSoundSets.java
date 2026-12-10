@@ -85,7 +85,7 @@ public class UpdateItemSoundSets implements Packet, ToClientPacket {
         if (len > 4096000) throw ProtocolException.dictionaryTooLarge("ItemSoundSets", len, 4096000);
         
         off += (int) (packed >>> 32);
-        if (off + (long) len * 13 > mem.byteSize()) throw ProtocolException.bufferTooSmall("ItemSoundSets", (int) java.lang.Math.min(off + (long) len * 13, Integer.MAX_VALUE), (int) mem.byteSize());
+        if (off + (long) len * 12 > mem.byteSize()) throw ProtocolException.bufferTooSmall("ItemSoundSets", (int) java.lang.Math.min(off + (long) len * 12, Integer.MAX_VALUE), (int) mem.byteSize());
         java.util.Map<Integer, ItemSoundSet> data = new HashMap<>(len);
         for (var i = 0; i < len; i++) {
             var key = mem.get(PacketIO.PROTO_INT, off);
@@ -134,7 +134,7 @@ public class UpdateItemSoundSets implements Packet, ToClientPacket {
             if (len > 4096000) throw ProtocolException.dictionaryTooLarge("ItemSoundSets", len, 4096000);
             
             off += (int) (packed >>> 32);
-            if (off + (long) len * 13 > mem.byteSize()) throw ProtocolException.bufferTooSmall("ItemSoundSets", (int) java.lang.Math.min(off + (long) len * 13, Integer.MAX_VALUE), (int) mem.byteSize());
+            if (off + (long) len * 12 > mem.byteSize()) throw ProtocolException.bufferTooSmall("ItemSoundSets", (int) java.lang.Math.min(off + (long) len * 12, Integer.MAX_VALUE), (int) mem.byteSize());
             v1 = new HashMap<>(len);
             for (var i = 0; i < len; i++) {
                 var key = mem.get(PacketIO.PROTO_INT, off);

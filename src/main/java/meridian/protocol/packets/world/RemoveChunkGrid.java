@@ -1,5 +1,5 @@
 // Auto-generated - do not edit
-package meridian.protocol.packets.interaction;
+package meridian.protocol.packets.world;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -14,8 +14,8 @@ import meridian.protocol.io.ReadCursor;
 import meridian.protocol.io.VarInt;
 
 
-public class DismountNPC implements Packet, ToServerPacket, ToClientPacket {
-    public static final int PACKET_ID = 294;
+public class RemoveChunkGrid implements Packet, ToClientPacket {
+    public static final int PACKET_ID = 125;
     public static final boolean IS_COMPRESSED = false;
     public static final int NULLABLE_BIT_FIELD_SIZE = 0;
     public static final int FIXED_BLOCK_SIZE = 4;
@@ -30,20 +30,20 @@ public class DismountNPC implements Packet, ToServerPacket, ToClientPacket {
 
     @Override
     public NetworkChannel getChannel() {
-        return NetworkChannel.Default;
+        return NetworkChannel.Chunks;
     }
 
-    public int mountEntityId = -1;
+    public int chunkGridNetworkId;
 
-    public DismountNPC() {
+    public RemoveChunkGrid() {
     }
 
-    public DismountNPC(int mountEntityId) {
-        this.mountEntityId = mountEntityId;
+    public RemoveChunkGrid(int chunkGridNetworkId) {
+        this.chunkGridNetworkId = chunkGridNetworkId;
     }
 
-    public DismountNPC(@Nonnull DismountNPC other) {
-        this.mountEntityId = other.mountEntityId;
+    public RemoveChunkGrid(@Nonnull RemoveChunkGrid other) {
+        this.chunkGridNetworkId = other.chunkGridNetworkId;
     }
 
     /**
@@ -51,16 +51,16 @@ public class DismountNPC implements Packet, ToServerPacket, ToClientPacket {
      * check, so call this once before reading fields out of an untrusted segment.
      */
     public static void requireBounds(MemorySegment mem, int offset) {
-        if (offset < 0) throw ProtocolException.invalidOffset("DismountNPC", offset, (int) mem.byteSize());
+        if (offset < 0) throw ProtocolException.invalidOffset("RemoveChunkGrid", offset, (int) mem.byteSize());
         long needed = (long) offset + 4;
-        if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("DismountNPC", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
+        if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("RemoveChunkGrid", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
-    public static int getMountEntityId(MemorySegment mem) {
-        return getMountEntityId(mem, 0);
+    public static int getChunkGridNetworkId(MemorySegment mem) {
+        return getChunkGridNetworkId(mem, 0);
     }
     
-    public static int getMountEntityId(MemorySegment mem, int offset) {
+    public static int getChunkGridNetworkId(MemorySegment mem, int offset) {
         return mem.get(PacketIO.PROTO_INT, offset + 0);
     }
     
@@ -68,23 +68,23 @@ public class DismountNPC implements Packet, ToServerPacket, ToClientPacket {
     
     
     
-    public static DismountNPC toObject(MemorySegment mem) {
+    public static RemoveChunkGrid toObject(MemorySegment mem) {
         return toObject(mem, 0, null);
     }
     
-    public static DismountNPC toObject(MemorySegment mem, int offset) {
+    public static RemoveChunkGrid toObject(MemorySegment mem, int offset) {
         return toObject(mem, offset, null);
     }
     
     /**
-     * Decodes one DismountNPC and reports the end of its encoding through the cursor.
+     * Decodes one RemoveChunkGrid and reports the end of its encoding through the cursor.
      * The variable block is decoded in field order against a running position, and each
      * offset slot must name that position, so the fields decoded are the bytes walked.
      */
-    public static DismountNPC toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
+    public static RemoveChunkGrid toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var result = new DismountNPC(
+        var result = new RemoveChunkGrid(
             mem.get(PacketIO.PROTO_INT, offset + 0)
         );
         if (cursor != null) cursor.position = offset + 4;
@@ -93,7 +93,7 @@ public class DismountNPC implements Packet, ToServerPacket, ToClientPacket {
     @Override
     public int serialize(@Nonnull MemorySegment mem, int offset) {
         
-        mem.set(PacketIO.PROTO_INT, offset + 0, this.mountEntityId);
+        mem.set(PacketIO.PROTO_INT, offset + 0, this.chunkGridNetworkId);
         
         
     
@@ -103,9 +103,9 @@ public class DismountNPC implements Packet, ToServerPacket, ToClientPacket {
         return 4;
     }
 
-    public DismountNPC clone() {
-        DismountNPC copy = new DismountNPC();
-        copy.mountEntityId = this.mountEntityId;
+    public RemoveChunkGrid clone() {
+        RemoveChunkGrid copy = new RemoveChunkGrid();
+        copy.chunkGridNetworkId = this.chunkGridNetworkId;
         return copy;
     }
 
@@ -113,13 +113,13 @@ public class DismountNPC implements Packet, ToServerPacket, ToClientPacket {
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (!(obj instanceof DismountNPC other)) return false;
-        return this.mountEntityId == other.mountEntityId;
+        if (!(obj instanceof RemoveChunkGrid other)) return false;
+        return this.chunkGridNetworkId == other.chunkGridNetworkId;
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(mountEntityId);
+        return java.util.Objects.hash(chunkGridNetworkId);
     }
 
 }

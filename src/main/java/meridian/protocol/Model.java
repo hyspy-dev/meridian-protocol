@@ -14,8 +14,8 @@ import java.util.HashMap;
 public class Model {
     public static final int NULLABLE_BIT_FIELD_SIZE = 2;
     public static final int FIXED_BLOCK_SIZE = 51;
-    public static final int VARIABLE_FIELD_COUNT = 12;
-    public static final int VARIABLE_BLOCK_START = 99;
+    public static final int VARIABLE_FIELD_COUNT = 13;
+    public static final int VARIABLE_BLOCK_START = 103;
     public static final int MAX_SIZE = 1677721600;
 
     @Nullable public String assetId;
@@ -34,6 +34,7 @@ public class Model {
     @Nullable public Hitbox hitbox;
     @Nullable public ModelParticle[] particles;
     @Nullable public ModelTrail[] trails;
+    @Nullable public BlockCollisionEffect[] blockCollisionEffects;
     @Nullable public ColorLight light;
     @Nullable public java.util.Map<String, DetailBox[]> detailBoxes;
     @Nonnull public Phobia phobia = Phobia.None;
@@ -42,7 +43,7 @@ public class Model {
     public Model() {
     }
 
-    public Model(@Nullable String assetId, @Nullable String path, @Nullable String texture, @Nullable String gradientSet, @Nullable String gradientId, @Nullable CameraSettings camera, float scale, float eyeHeight, float crouchOffset, float sittingOffset, float sleepingOffset, @Nullable java.util.Map<String, AnimationSet> animationSets, @Nullable ModelAttachment[] attachments, @Nullable Hitbox hitbox, @Nullable ModelParticle[] particles, @Nullable ModelTrail[] trails, @Nullable ColorLight light, @Nullable java.util.Map<String, DetailBox[]> detailBoxes, @Nonnull Phobia phobia, @Nullable Model phobiaModel) {
+    public Model(@Nullable String assetId, @Nullable String path, @Nullable String texture, @Nullable String gradientSet, @Nullable String gradientId, @Nullable CameraSettings camera, float scale, float eyeHeight, float crouchOffset, float sittingOffset, float sleepingOffset, @Nullable java.util.Map<String, AnimationSet> animationSets, @Nullable ModelAttachment[] attachments, @Nullable Hitbox hitbox, @Nullable ModelParticle[] particles, @Nullable ModelTrail[] trails, @Nullable BlockCollisionEffect[] blockCollisionEffects, @Nullable ColorLight light, @Nullable java.util.Map<String, DetailBox[]> detailBoxes, @Nonnull Phobia phobia, @Nullable Model phobiaModel) {
         this.assetId = assetId;
         this.path = path;
         this.texture = texture;
@@ -59,6 +60,7 @@ public class Model {
         this.hitbox = hitbox;
         this.particles = particles;
         this.trails = trails;
+        this.blockCollisionEffects = blockCollisionEffects;
         this.light = light;
         this.detailBoxes = detailBoxes;
         this.phobia = phobia;
@@ -82,6 +84,7 @@ public class Model {
         this.hitbox = other.hitbox;
         this.particles = other.particles;
         this.trails = other.trails;
+        this.blockCollisionEffects = other.blockCollisionEffects;
         this.light = other.light;
         this.detailBoxes = other.detailBoxes;
         this.phobia = other.phobia;
@@ -94,7 +97,7 @@ public class Model {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("Model", offset, (int) mem.byteSize());
-        long needed = (long) offset + 99;
+        long needed = (long) offset + 103;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("Model", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -105,7 +108,7 @@ public class Model {
     
     @Nullable
     public static String getAssetId(MemorySegment mem, int offset) {
-        return hasAssetId(mem, offset) ? PacketIO.readVarString("AssetId", mem, offset + getValidatedOffset(mem, offset, 51, 99, "AssetId"), 4096000): null;
+        return hasAssetId(mem, offset) ? PacketIO.readVarString("AssetId", mem, offset + getValidatedOffset(mem, offset, 51, 103, "AssetId"), 4096000): null;
     }
     
     @Nullable
@@ -115,7 +118,7 @@ public class Model {
     
     @Nullable
     public static String getPath(MemorySegment mem, int offset) {
-        return hasPath(mem, offset) ? PacketIO.readVarString("Path", mem, offset + getValidatedOffset(mem, offset, 55, 99, "Path"), 4096000): null;
+        return hasPath(mem, offset) ? PacketIO.readVarString("Path", mem, offset + getValidatedOffset(mem, offset, 55, 103, "Path"), 4096000): null;
     }
     
     @Nullable
@@ -125,7 +128,7 @@ public class Model {
     
     @Nullable
     public static String getTexture(MemorySegment mem, int offset) {
-        return hasTexture(mem, offset) ? PacketIO.readVarString("Texture", mem, offset + getValidatedOffset(mem, offset, 59, 99, "Texture"), 4096000): null;
+        return hasTexture(mem, offset) ? PacketIO.readVarString("Texture", mem, offset + getValidatedOffset(mem, offset, 59, 103, "Texture"), 4096000): null;
     }
     
     @Nullable
@@ -135,7 +138,7 @@ public class Model {
     
     @Nullable
     public static String getGradientSet(MemorySegment mem, int offset) {
-        return hasGradientSet(mem, offset) ? PacketIO.readVarString("GradientSet", mem, offset + getValidatedOffset(mem, offset, 63, 99, "GradientSet"), 4096000): null;
+        return hasGradientSet(mem, offset) ? PacketIO.readVarString("GradientSet", mem, offset + getValidatedOffset(mem, offset, 63, 103, "GradientSet"), 4096000): null;
     }
     
     @Nullable
@@ -145,7 +148,7 @@ public class Model {
     
     @Nullable
     public static String getGradientId(MemorySegment mem, int offset) {
-        return hasGradientId(mem, offset) ? PacketIO.readVarString("GradientId", mem, offset + getValidatedOffset(mem, offset, 67, 99, "GradientId"), 4096000): null;
+        return hasGradientId(mem, offset) ? PacketIO.readVarString("GradientId", mem, offset + getValidatedOffset(mem, offset, 67, 103, "GradientId"), 4096000): null;
     }
     
     @Nullable
@@ -155,7 +158,7 @@ public class Model {
     
     @Nullable
     public static CameraSettings getCamera(MemorySegment mem, int offset) {
-        return hasCamera(mem, offset) ? CameraSettings.toObject(mem, offset + getValidatedOffset(mem, offset, 71, 99, "Camera")): null;
+        return hasCamera(mem, offset) ? CameraSettings.toObject(mem, offset + getValidatedOffset(mem, offset, 71, 103, "Camera")): null;
     }
     
     public static float getScale(MemorySegment mem) {
@@ -207,7 +210,7 @@ public class Model {
     public static java.util.Map<String, AnimationSet> getAnimationSets(MemorySegment mem, int offset) {
         if (!hasAnimationSets(mem, offset)) return null;
         var walkCursor = new ReadCursor();
-        var off = offset + getValidatedOffset(mem, offset, 75, 99, "AnimationSets");
+        var off = offset + getValidatedOffset(mem, offset, 75, 103, "AnimationSets");
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("AnimationSets");
         var len = (int) packed;
@@ -238,7 +241,7 @@ public class Model {
     public static ModelAttachment[] getAttachments(MemorySegment mem, int offset) {
         if (!hasAttachments(mem, offset)) return null;
         var walkCursor = new ReadCursor();
-        var off = offset + getValidatedOffset(mem, offset, 79, 99, "Attachments");
+        var off = offset + getValidatedOffset(mem, offset, 79, 103, "Attachments");
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("Attachments");
         var len = (int) packed;
@@ -273,7 +276,7 @@ public class Model {
     public static ModelParticle[] getParticles(MemorySegment mem, int offset) {
         if (!hasParticles(mem, offset)) return null;
         var walkCursor = new ReadCursor();
-        var off = offset + getValidatedOffset(mem, offset, 83, 99, "Particles");
+        var off = offset + getValidatedOffset(mem, offset, 83, 103, "Particles");
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("Particles");
         var len = (int) packed;
@@ -298,7 +301,7 @@ public class Model {
     public static ModelTrail[] getTrails(MemorySegment mem, int offset) {
         if (!hasTrails(mem, offset)) return null;
         var walkCursor = new ReadCursor();
-        var off = offset + getValidatedOffset(mem, offset, 87, 99, "Trails");
+        var off = offset + getValidatedOffset(mem, offset, 87, 103, "Trails");
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("Trails");
         var len = (int) packed;
@@ -309,6 +312,31 @@ public class Model {
         var data = new ModelTrail[len];
         for (var i = 0; i < len; i++) {
             data[i] = ModelTrail.toObject(mem, off, walkCursor);
+            off = walkCursor.position;
+        }
+        return data;
+    }
+    
+    @Nullable
+    public static BlockCollisionEffect[] getBlockCollisionEffects(MemorySegment mem) {
+        return getBlockCollisionEffects(mem, 0);
+    }
+    
+    @Nullable
+    public static BlockCollisionEffect[] getBlockCollisionEffects(MemorySegment mem, int offset) {
+        if (!hasBlockCollisionEffects(mem, offset)) return null;
+        var walkCursor = new ReadCursor();
+        var off = offset + getValidatedOffset(mem, offset, 91, 103, "BlockCollisionEffects");
+        var packed = VarInt.getWithLength(mem, off);
+        if (packed == -1L) throw ProtocolException.invalidVarInt("BlockCollisionEffects");
+        var len = (int) packed;
+        if (len > 4096000) throw ProtocolException.arrayTooLong("BlockCollisionEffects", len, 4096000);
+        var lenOffset = (int) (packed >>> 32);
+        if (off + lenOffset + (long) len * 25 > mem.byteSize()) throw ProtocolException.bufferTooSmall("BlockCollisionEffects", (int) java.lang.Math.min(off + lenOffset + (long) len * 25, Integer.MAX_VALUE), (int) mem.byteSize());
+        off += lenOffset;
+        var data = new BlockCollisionEffect[len];
+        for (var i = 0; i < len; i++) {
+            data[i] = BlockCollisionEffect.toObject(mem, off, walkCursor);
             off = walkCursor.position;
         }
         return data;
@@ -332,7 +360,7 @@ public class Model {
     @Nullable
     public static java.util.Map<String, DetailBox[]> getDetailBoxes(MemorySegment mem, int offset) {
         if (!hasDetailBoxes(mem, offset)) return null;
-        var off = offset + getValidatedOffset(mem, offset, 91, 99, "DetailBoxes");
+        var off = offset + getValidatedOffset(mem, offset, 95, 103, "DetailBoxes");
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("DetailBoxes");
         var len = (int) packed;
@@ -380,7 +408,7 @@ public class Model {
     
     @Nullable
     public static Model getPhobiaModel(MemorySegment mem, int offset) {
-        return hasPhobiaModel(mem, offset) ? Model.toObject(mem, offset + getValidatedOffset(mem, offset, 95, 99, "PhobiaModel")): null;
+        return hasPhobiaModel(mem, offset) ? Model.toObject(mem, offset + getValidatedOffset(mem, offset, 99, 103, "PhobiaModel")): null;
     }
     
     public static boolean hasHitbox(MemorySegment mem, int offset) {
@@ -443,14 +471,19 @@ public class Model {
         return (b & 0x08) != 0;
     }
     
-    public static boolean hasDetailBoxes(MemorySegment mem, int offset) {
+    public static boolean hasBlockCollisionEffects(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 1);
         return (b & 0x10) != 0;
     }
     
-    public static boolean hasPhobiaModel(MemorySegment mem, int offset) {
+    public static boolean hasDetailBoxes(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 1);
         return (b & 0x20) != 0;
+    }
+    
+    public static boolean hasPhobiaModel(MemorySegment mem, int offset) {
+        var b = mem.get(PacketIO.PROTO_BYTE, offset + 1);
+        return (b & 0x40) != 0;
     }
     
     private static int getValidatedOffset(MemorySegment buffer, int base, int slotPosition, int varBlockStart, String fieldName) {
@@ -501,7 +534,7 @@ public class Model {
     private static Model toObjectUncounted(MemorySegment mem, int offset, ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 99;
+        var varBase = offset + 103;
         var varPos = 0;
         var walkCursor = cursor != null ? cursor : new ReadCursor();
         String v0 = null;
@@ -658,9 +691,30 @@ public class Model {
             requireSlot(mem, offset + 87, -1, "Trails");
         }
         
-        java.util.Map<String, DetailBox[]> v17 = null;
+        BlockCollisionEffect[] v16 = null;
+        if (hasBlockCollisionEffects(mem, offset)) {
+            requireSlot(mem, offset + 91, varPos, "BlockCollisionEffects");
+            var off = varBase + varPos;
+            var packed = VarInt.getWithLength(mem, off);
+            if (packed == -1L) throw ProtocolException.invalidVarInt("BlockCollisionEffects");
+            var len = (int) packed;
+            if (len > 4096000) throw ProtocolException.arrayTooLong("BlockCollisionEffects", len, 4096000);
+            var lenOffset = (int) (packed >>> 32);
+            if (off + lenOffset + (long) len * 25 > mem.byteSize()) throw ProtocolException.bufferTooSmall("BlockCollisionEffects", (int) java.lang.Math.min(off + lenOffset + (long) len * 25, Integer.MAX_VALUE), (int) mem.byteSize());
+            off += lenOffset;
+            v16 = new BlockCollisionEffect[len];
+            for (var i = 0; i < len; i++) {
+                v16[i] = BlockCollisionEffect.toObject(mem, off, walkCursor);
+                off = walkCursor.position;
+            }
+            varPos = off - varBase;
+        } else {
+            requireSlot(mem, offset + 91, -1, "BlockCollisionEffects");
+        }
+        
+        java.util.Map<String, DetailBox[]> v18 = null;
         if (hasDetailBoxes(mem, offset)) {
-            requireSlot(mem, offset + 91, varPos, "DetailBoxes");
+            requireSlot(mem, offset + 95, varPos, "DetailBoxes");
             var off = varBase + varPos;
             var packed = VarInt.getWithLength(mem, off);
             if (packed == -1L) throw ProtocolException.invalidVarInt("DetailBoxes");
@@ -669,7 +723,7 @@ public class Model {
             
             off += (int) (packed >>> 32);
             if (off + (long) len * 2 > mem.byteSize()) throw ProtocolException.bufferTooSmall("DetailBoxes", (int) java.lang.Math.min(off + (long) len * 2, Integer.MAX_VALUE), (int) mem.byteSize());
-            v17 = new HashMap<>(len);
+            v18 = new HashMap<>(len);
             for (var i = 0; i < len; i++) {
                 var keyPacked = VarInt.getWithLength(mem, off);
                     var key = PacketIO.readVarString("key", mem, off, 0, 4096000, keyPacked);
@@ -687,22 +741,22 @@ public class Model {
                         value[valueIdx] = DetailBox.toObject(mem, off);
                         off += 37;
                     }
-                if (v17.put(key, value) != null) {
+                if (v18.put(key, value) != null) {
                     throw ProtocolException.duplicateKey("DetailBoxes", key);
                 }
             }
             varPos = off - varBase;
         } else {
-            requireSlot(mem, offset + 91, -1, "DetailBoxes");
+            requireSlot(mem, offset + 95, -1, "DetailBoxes");
         }
         
-        Model v19 = null;
+        Model v20 = null;
         if (hasPhobiaModel(mem, offset)) {
-            requireSlot(mem, offset + 95, varPos, "PhobiaModel");
-            v19 = Model.toObject(mem, varBase + varPos, walkCursor);
+            requireSlot(mem, offset + 99, varPos, "PhobiaModel");
+            v20 = Model.toObject(mem, varBase + varPos, walkCursor);
             varPos = walkCursor.position - varBase;
         } else {
-            requireSlot(mem, offset + 95, -1, "PhobiaModel");
+            requireSlot(mem, offset + 99, -1, "PhobiaModel");
         }
         var result = new Model(
             v0,
@@ -721,10 +775,11 @@ public class Model {
             hasHitbox(mem, offset) ? Hitbox.toObject(mem, offset + 22) : null,
             v14,
             v15,
+            v16,
             hasLight(mem, offset) ? ColorLight.toObject(mem, offset + 46) : null,
-            v17,
+            v18,
             Phobia.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 50)),
-            v19
+            v20
         );
         if (cursor != null) cursor.position = varBase + varPos;
         return result;
@@ -746,8 +801,9 @@ public class Model {
         if (this.attachments != null) nullBits |= 0x02;
         if (this.particles != null) nullBits |= 0x04;
         if (this.trails != null) nullBits |= 0x08;
-        if (this.detailBoxes != null) nullBits |= 0x10;
-        if (this.phobiaModel != null) nullBits |= 0x20;
+        if (this.blockCollisionEffects != null) nullBits |= 0x10;
+        if (this.detailBoxes != null) nullBits |= 0x20;
+        if (this.phobiaModel != null) nullBits |= 0x40;
         mem.set(PacketIO.PROTO_BYTE, offset + 1, nullBits);
         
         PacketIO.requireFinite(this.scale, "Scale"); mem.set(PacketIO.PROTO_FLOAT, offset + 2, this.scale);
@@ -766,45 +822,45 @@ public class Model {
             mem.asSlice(offset + 46, 4).fill((byte) 0); 
         }
         mem.set(PacketIO.PROTO_BYTE, offset + 50, (byte) this.phobia.getValue());
-        var varOffset = offset + 99;
+        var varOffset = offset + 103;
         if (this.assetId != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 51, varOffset - offset - 99);
+            mem.set(PacketIO.PROTO_INT, offset + 51, varOffset - offset - 103);
             varOffset += PacketIO.writeVarString(mem, varOffset, this.assetId, 4096000);
         } else {
             mem.set(PacketIO.PROTO_INT, offset + 51, -1);
         }
         if (this.path != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 55, varOffset - offset - 99);
+            mem.set(PacketIO.PROTO_INT, offset + 55, varOffset - offset - 103);
             varOffset += PacketIO.writeVarString(mem, varOffset, this.path, 4096000);
         } else {
             mem.set(PacketIO.PROTO_INT, offset + 55, -1);
         }
         if (this.texture != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 59, varOffset - offset - 99);
+            mem.set(PacketIO.PROTO_INT, offset + 59, varOffset - offset - 103);
             varOffset += PacketIO.writeVarString(mem, varOffset, this.texture, 4096000);
         } else {
             mem.set(PacketIO.PROTO_INT, offset + 59, -1);
         }
         if (this.gradientSet != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 63, varOffset - offset - 99);
+            mem.set(PacketIO.PROTO_INT, offset + 63, varOffset - offset - 103);
             varOffset += PacketIO.writeVarString(mem, varOffset, this.gradientSet, 4096000);
         } else {
             mem.set(PacketIO.PROTO_INT, offset + 63, -1);
         }
         if (this.gradientId != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 67, varOffset - offset - 99);
+            mem.set(PacketIO.PROTO_INT, offset + 67, varOffset - offset - 103);
             varOffset += PacketIO.writeVarString(mem, varOffset, this.gradientId, 4096000);
         } else {
             mem.set(PacketIO.PROTO_INT, offset + 67, -1);
         }
         if (this.camera != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 71, varOffset - offset - 99);
+            mem.set(PacketIO.PROTO_INT, offset + 71, varOffset - offset - 103);
             varOffset += this.camera.serialize(mem, varOffset);
         } else {
             mem.set(PacketIO.PROTO_INT, offset + 71, -1);
         }
         if (this.animationSets != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 75, varOffset - offset - 99);
+            mem.set(PacketIO.PROTO_INT, offset + 75, varOffset - offset - 103);
             if (this.animationSets.size() > 4096000) throw ProtocolException.dictionaryTooLarge("AnimationSets", animationSets.size(), 4096000);
             varOffset += VarInt.set(mem, varOffset, this.animationSets.size());
             for (var e : this.animationSets.entrySet()) {
@@ -815,7 +871,7 @@ public class Model {
             mem.set(PacketIO.PROTO_INT, offset + 75, -1);
         }
         if (this.attachments != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 79, varOffset - offset - 99);
+            mem.set(PacketIO.PROTO_INT, offset + 79, varOffset - offset - 103);
             if (attachments.length > 4096000) throw ProtocolException.arrayTooLong("Attachments", attachments.length, 4096000);
             varOffset += VarInt.set(mem, varOffset, this.attachments.length);
             
@@ -828,7 +884,7 @@ public class Model {
             mem.set(PacketIO.PROTO_INT, offset + 79, -1);
         }
         if (this.particles != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 83, varOffset - offset - 99);
+            mem.set(PacketIO.PROTO_INT, offset + 83, varOffset - offset - 103);
             if (particles.length > 4096000) throw ProtocolException.arrayTooLong("Particles", particles.length, 4096000);
             varOffset += VarInt.set(mem, varOffset, this.particles.length);
             
@@ -841,7 +897,7 @@ public class Model {
             mem.set(PacketIO.PROTO_INT, offset + 83, -1);
         }
         if (this.trails != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 87, varOffset - offset - 99);
+            mem.set(PacketIO.PROTO_INT, offset + 87, varOffset - offset - 103);
             if (trails.length > 4096000) throw ProtocolException.arrayTooLong("Trails", trails.length, 4096000);
             varOffset += VarInt.set(mem, varOffset, this.trails.length);
             
@@ -853,8 +909,21 @@ public class Model {
         } else {
             mem.set(PacketIO.PROTO_INT, offset + 87, -1);
         }
+        if (this.blockCollisionEffects != null) {
+            mem.set(PacketIO.PROTO_INT, offset + 91, varOffset - offset - 103);
+            if (blockCollisionEffects.length > 4096000) throw ProtocolException.arrayTooLong("BlockCollisionEffects", blockCollisionEffects.length, 4096000);
+            varOffset += VarInt.set(mem, varOffset, this.blockCollisionEffects.length);
+            
+            var blockCollisionEffectsValueOffset = 0;
+            for (var i = 0; i < this.blockCollisionEffects.length; i++) {
+                blockCollisionEffectsValueOffset += this.blockCollisionEffects[i].serialize(mem, varOffset + blockCollisionEffectsValueOffset);
+            }
+            varOffset += blockCollisionEffectsValueOffset;
+        } else {
+            mem.set(PacketIO.PROTO_INT, offset + 91, -1);
+        }
         if (this.detailBoxes != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 91, varOffset - offset - 99);
+            mem.set(PacketIO.PROTO_INT, offset + 95, varOffset - offset - 103);
             if (this.detailBoxes.size() > 4096000) throw ProtocolException.dictionaryTooLarge("DetailBoxes", detailBoxes.size(), 4096000);
             varOffset += VarInt.set(mem, varOffset, this.detailBoxes.size());
             for (var e : this.detailBoxes.entrySet()) {
@@ -865,19 +934,19 @@ public class Model {
                 }
             }
         } else {
-            mem.set(PacketIO.PROTO_INT, offset + 91, -1);
+            mem.set(PacketIO.PROTO_INT, offset + 95, -1);
         }
         if (this.phobiaModel != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 95, varOffset - offset - 99);
+            mem.set(PacketIO.PROTO_INT, offset + 99, varOffset - offset - 103);
             varOffset += this.phobiaModel.serialize(mem, varOffset);
         } else {
-            mem.set(PacketIO.PROTO_INT, offset + 95, -1);
+            mem.set(PacketIO.PROTO_INT, offset + 99, -1);
         }
     
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 99;
+        int size = 103;
         if (assetId != null) size += PacketIO.stringSize(assetId);
     if (path != null) size += PacketIO.stringSize(path);
     if (texture != null) size += PacketIO.stringSize(texture);
@@ -903,6 +972,11 @@ size += VarInt.size(particles.length) + particlesSize;
         int trailsSize = 0;
 for (var elem : trails) trailsSize += elem.computeSize();
 size += VarInt.size(trails.length) + trailsSize;
+    }
+    if (blockCollisionEffects != null) {
+        int blockCollisionEffectsSize = 0;
+for (var elem : blockCollisionEffects) blockCollisionEffectsSize += elem.computeSize();
+size += VarInt.size(blockCollisionEffects.length) + blockCollisionEffectsSize;
     }
     if (detailBoxes != null) {
         int detailBoxesSize = 0;
@@ -936,6 +1010,7 @@ size += VarInt.size(detailBoxes.size()) + detailBoxesSize;
         copy.hitbox = this.hitbox != null ? this.hitbox.clone() : null;
         copy.particles = this.particles != null ? java.util.Arrays.stream(this.particles).map(e -> e.clone()).toArray(ModelParticle[]::new) : null;
         copy.trails = this.trails != null ? java.util.Arrays.stream(this.trails).map(e -> e.clone()).toArray(ModelTrail[]::new) : null;
+        copy.blockCollisionEffects = this.blockCollisionEffects != null ? java.util.Arrays.stream(this.blockCollisionEffects).map(e -> e.clone()).toArray(BlockCollisionEffect[]::new) : null;
         copy.light = this.light != null ? this.light.clone() : null;
         if (this.detailBoxes != null) {
             java.util.Map<String, DetailBox[]> m = new java.util.HashMap<>();
@@ -952,7 +1027,7 @@ size += VarInt.size(detailBoxes.size()) + detailBoxesSize;
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof Model other)) return false;
-        return java.util.Objects.equals(this.assetId, other.assetId) && java.util.Objects.equals(this.path, other.path) && java.util.Objects.equals(this.texture, other.texture) && java.util.Objects.equals(this.gradientSet, other.gradientSet) && java.util.Objects.equals(this.gradientId, other.gradientId) && java.util.Objects.equals(this.camera, other.camera) && this.scale == other.scale && this.eyeHeight == other.eyeHeight && this.crouchOffset == other.crouchOffset && this.sittingOffset == other.sittingOffset && this.sleepingOffset == other.sleepingOffset && java.util.Objects.equals(this.animationSets, other.animationSets) && java.util.Arrays.equals(this.attachments, other.attachments) && java.util.Objects.equals(this.hitbox, other.hitbox) && java.util.Arrays.equals(this.particles, other.particles) && java.util.Arrays.equals(this.trails, other.trails) && java.util.Objects.equals(this.light, other.light) && java.util.Objects.equals(this.detailBoxes, other.detailBoxes) && java.util.Objects.equals(this.phobia, other.phobia) && java.util.Objects.equals(this.phobiaModel, other.phobiaModel);
+        return java.util.Objects.equals(this.assetId, other.assetId) && java.util.Objects.equals(this.path, other.path) && java.util.Objects.equals(this.texture, other.texture) && java.util.Objects.equals(this.gradientSet, other.gradientSet) && java.util.Objects.equals(this.gradientId, other.gradientId) && java.util.Objects.equals(this.camera, other.camera) && this.scale == other.scale && this.eyeHeight == other.eyeHeight && this.crouchOffset == other.crouchOffset && this.sittingOffset == other.sittingOffset && this.sleepingOffset == other.sleepingOffset && java.util.Objects.equals(this.animationSets, other.animationSets) && java.util.Arrays.equals(this.attachments, other.attachments) && java.util.Objects.equals(this.hitbox, other.hitbox) && java.util.Arrays.equals(this.particles, other.particles) && java.util.Arrays.equals(this.trails, other.trails) && java.util.Arrays.equals(this.blockCollisionEffects, other.blockCollisionEffects) && java.util.Objects.equals(this.light, other.light) && java.util.Objects.equals(this.detailBoxes, other.detailBoxes) && java.util.Objects.equals(this.phobia, other.phobia) && java.util.Objects.equals(this.phobiaModel, other.phobiaModel);
     }
 
     @Override
@@ -974,6 +1049,7 @@ size += VarInt.size(detailBoxes.size()) + detailBoxesSize;
         result = 31 * result + java.util.Objects.hashCode(hitbox);
         result = 31 * result + java.util.Arrays.hashCode(particles);
         result = 31 * result + java.util.Arrays.hashCode(trails);
+        result = 31 * result + java.util.Arrays.hashCode(blockCollisionEffects);
         result = 31 * result + java.util.Objects.hashCode(light);
         result = 31 * result + java.util.Objects.hashCode(detailBoxes);
         result = 31 * result + java.util.Objects.hashCode(phobia);

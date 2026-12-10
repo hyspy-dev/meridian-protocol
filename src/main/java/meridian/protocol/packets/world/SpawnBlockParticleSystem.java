@@ -19,10 +19,10 @@ public class SpawnBlockParticleSystem implements Packet, ToClientPacket {
     public static final int PACKET_ID = 153;
     public static final boolean IS_COMPRESSED = false;
     public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 30;
+    public static final int FIXED_BLOCK_SIZE = 34;
     public static final int VARIABLE_FIELD_COUNT = 0;
-    public static final int VARIABLE_BLOCK_START = 30;
-    public static final int MAX_SIZE = 30;
+    public static final int VARIABLE_BLOCK_START = 34;
+    public static final int MAX_SIZE = 34;
 
     @Override
     public int getId() {
@@ -36,20 +36,23 @@ public class SpawnBlockParticleSystem implements Packet, ToClientPacket {
 
     public int blockId;
     @Nonnull public BlockParticleEvent particleType = BlockParticleEvent.Walk;
+    @Nullable public Integer attachedChunkGridNetworkId;
     @Nullable public Position position;
 
     public SpawnBlockParticleSystem() {
     }
 
-    public SpawnBlockParticleSystem(int blockId, @Nonnull BlockParticleEvent particleType, @Nullable Position position) {
+    public SpawnBlockParticleSystem(int blockId, @Nonnull BlockParticleEvent particleType, @Nullable Integer attachedChunkGridNetworkId, @Nullable Position position) {
         this.blockId = blockId;
         this.particleType = particleType;
+        this.attachedChunkGridNetworkId = attachedChunkGridNetworkId;
         this.position = position;
     }
 
     public SpawnBlockParticleSystem(@Nonnull SpawnBlockParticleSystem other) {
         this.blockId = other.blockId;
         this.particleType = other.particleType;
+        this.attachedChunkGridNetworkId = other.attachedChunkGridNetworkId;
         this.position = other.position;
     }
 
@@ -59,7 +62,7 @@ public class SpawnBlockParticleSystem implements Packet, ToClientPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("SpawnBlockParticleSystem", offset, (int) mem.byteSize());
-        long needed = (long) offset + 30;
+        long needed = (long) offset + 34;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("SpawnBlockParticleSystem", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -80,18 +83,33 @@ public class SpawnBlockParticleSystem implements Packet, ToClientPacket {
     }
     
     @Nullable
+    public static Integer getAttachedChunkGridNetworkId(MemorySegment mem) {
+        return getAttachedChunkGridNetworkId(mem, 0);
+    }
+    
+    @Nullable
+    public static Integer getAttachedChunkGridNetworkId(MemorySegment mem, int offset) {
+        return hasAttachedChunkGridNetworkId(mem, offset) ? mem.get(PacketIO.PROTO_INT, offset + 6): null;
+    }
+    
+    @Nullable
     public static Position getPosition(MemorySegment mem) {
         return getPosition(mem, 0);
     }
     
     @Nullable
     public static Position getPosition(MemorySegment mem, int offset) {
-        return hasPosition(mem, offset) ? Position.toObject(mem, offset + 6): null;
+        return hasPosition(mem, offset) ? Position.toObject(mem, offset + 10): null;
+    }
+    
+    public static boolean hasAttachedChunkGridNetworkId(MemorySegment mem, int offset) {
+        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
+        return (b & 0x01) != 0;
     }
     
     public static boolean hasPosition(MemorySegment mem, int offset) {
         var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x01) != 0;
+        return (b & 0x02) != 0;
     }
     
     
@@ -115,38 +133,46 @@ public class SpawnBlockParticleSystem implements Packet, ToClientPacket {
         var result = new SpawnBlockParticleSystem(
             mem.get(PacketIO.PROTO_INT, offset + 1),
             BlockParticleEvent.fromValue(mem.get(PacketIO.PROTO_BYTE, offset + 5)),
-            hasPosition(mem, offset) ? Position.toObject(mem, offset + 6) : null
+            hasAttachedChunkGridNetworkId(mem, offset) ? mem.get(PacketIO.PROTO_INT, offset + 6) : null,
+            hasPosition(mem, offset) ? Position.toObject(mem, offset + 10) : null
         );
-        if (cursor != null) cursor.position = offset + 30;
+        if (cursor != null) cursor.position = offset + 34;
         return result;
     }
     @Override
     public int serialize(@Nonnull MemorySegment mem, int offset) {
         byte nullBits;
         nullBits = 0;
-        if (this.position != null) nullBits |= 0x01;
+        if (this.attachedChunkGridNetworkId != null) nullBits |= 0x01;
+        if (this.position != null) nullBits |= 0x02;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
         mem.set(PacketIO.PROTO_INT, offset + 1, this.blockId);
         mem.set(PacketIO.PROTO_BYTE, offset + 5, (byte) this.particleType.getValue());
-        if (this.position != null) {
-            this.position.serialize(mem, offset + 6);
+        if (this.attachedChunkGridNetworkId != null) {
+            mem.set(PacketIO.PROTO_INT, offset + 6, this.attachedChunkGridNetworkId);
         } else {
-            mem.asSlice(offset + 6, 24).fill((byte) 0); 
+            mem.asSlice(offset + 6, 4).fill((byte) 0); 
+        }
+        if (this.position != null) {
+            this.position.serialize(mem, offset + 10);
+        } else {
+            mem.asSlice(offset + 10, 24).fill((byte) 0); 
         }
         
         
     
-       return 30;
+       return 34;
     }
     public int computeSize() {
-        return 30;
+        return 34;
     }
 
     public SpawnBlockParticleSystem clone() {
         SpawnBlockParticleSystem copy = new SpawnBlockParticleSystem();
         copy.blockId = this.blockId;
         copy.particleType = this.particleType;
+        copy.attachedChunkGridNetworkId = this.attachedChunkGridNetworkId;
         copy.position = this.position != null ? this.position.clone() : null;
         return copy;
     }
@@ -156,12 +182,12 @@ public class SpawnBlockParticleSystem implements Packet, ToClientPacket {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof SpawnBlockParticleSystem other)) return false;
-        return this.blockId == other.blockId && java.util.Objects.equals(this.particleType, other.particleType) && java.util.Objects.equals(this.position, other.position);
+        return this.blockId == other.blockId && java.util.Objects.equals(this.particleType, other.particleType) && java.util.Objects.equals(this.attachedChunkGridNetworkId, other.attachedChunkGridNetworkId) && java.util.Objects.equals(this.position, other.position);
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(blockId, particleType, position);
+        return java.util.Objects.hash(blockId, particleType, attachedChunkGridNetworkId, position);
     }
 
 }

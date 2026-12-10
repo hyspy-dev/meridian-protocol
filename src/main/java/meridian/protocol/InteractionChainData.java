@@ -14,15 +14,16 @@ import org.joml.*;
 
 public class InteractionChainData {
     public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 61;
+    public static final int FIXED_BLOCK_SIZE = 65;
     public static final int VARIABLE_FIELD_COUNT = 1;
-    public static final int VARIABLE_BLOCK_START = 61;
-    public static final int MAX_SIZE = 16384066;
+    public static final int VARIABLE_BLOCK_START = 65;
+    public static final int MAX_SIZE = 16384070;
 
     public int entityId = -1;
     @Nonnull public java.util.UUID proxyId = new java.util.UUID(0L, 0L);
     @Nullable public Vector3fc hitLocation;
     @Nullable public String hitDetail;
+    public int chunkGridNetworkId;
     @Nullable public BlockPosition blockPosition;
     public int targetSlot = Integer.MIN_VALUE;
     @Nullable public Vector3fc hitNormal;
@@ -30,11 +31,12 @@ public class InteractionChainData {
     public InteractionChainData() {
     }
 
-    public InteractionChainData(int entityId, @Nonnull java.util.UUID proxyId, @Nullable Vector3fc hitLocation, @Nullable String hitDetail, @Nullable BlockPosition blockPosition, int targetSlot, @Nullable Vector3fc hitNormal) {
+    public InteractionChainData(int entityId, @Nonnull java.util.UUID proxyId, @Nullable Vector3fc hitLocation, @Nullable String hitDetail, int chunkGridNetworkId, @Nullable BlockPosition blockPosition, int targetSlot, @Nullable Vector3fc hitNormal) {
         this.entityId = entityId;
         this.proxyId = proxyId;
         this.hitLocation = hitLocation;
         this.hitDetail = hitDetail;
+        this.chunkGridNetworkId = chunkGridNetworkId;
         this.blockPosition = blockPosition;
         this.targetSlot = targetSlot;
         this.hitNormal = hitNormal;
@@ -45,6 +47,7 @@ public class InteractionChainData {
         this.proxyId = other.proxyId;
         this.hitLocation = other.hitLocation;
         this.hitDetail = other.hitDetail;
+        this.chunkGridNetworkId = other.chunkGridNetworkId;
         this.blockPosition = other.blockPosition;
         this.targetSlot = other.targetSlot;
         this.hitNormal = other.hitNormal;
@@ -56,7 +59,7 @@ public class InteractionChainData {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("InteractionChainData", offset, (int) mem.byteSize());
-        long needed = (long) offset + 61;
+        long needed = (long) offset + 65;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("InteractionChainData", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -93,7 +96,15 @@ public class InteractionChainData {
     
     @Nullable
     public static String getHitDetail(MemorySegment mem, int offset) {
-        return hasHitDetail(mem, offset) ? PacketIO.readVarString("HitDetail", mem, offset + 61, 4096000): null;
+        return hasHitDetail(mem, offset) ? PacketIO.readVarString("HitDetail", mem, offset + 65, 4096000): null;
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem) {
+        return getChunkGridNetworkId(mem, 0);
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem, int offset) {
+        return mem.get(PacketIO.PROTO_INT, offset + 33);
     }
     
     @Nullable
@@ -103,7 +114,7 @@ public class InteractionChainData {
     
     @Nullable
     public static BlockPosition getBlockPosition(MemorySegment mem, int offset) {
-        return hasBlockPosition(mem, offset) ? BlockPosition.toObject(mem, offset + 33): null;
+        return hasBlockPosition(mem, offset) ? BlockPosition.toObject(mem, offset + 37): null;
     }
     
     public static int getTargetSlot(MemorySegment mem) {
@@ -111,7 +122,7 @@ public class InteractionChainData {
     }
     
     public static int getTargetSlot(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 45);
+        return mem.get(PacketIO.PROTO_INT, offset + 49);
     }
     
     @Nullable
@@ -121,7 +132,7 @@ public class InteractionChainData {
     
     @Nullable
     public static Vector3fc getHitNormal(MemorySegment mem, int offset) {
-        return hasHitNormal(mem, offset) ? PacketIO.requireFinite(PacketIO.readVector3f(mem, offset + 49), "HitNormal"): null;
+        return hasHitNormal(mem, offset) ? PacketIO.requireFinite(PacketIO.readVector3f(mem, offset + 53), "HitNormal"): null;
     }
     
     public static boolean hasHitLocation(MemorySegment mem, int offset) {
@@ -162,7 +173,7 @@ public class InteractionChainData {
     public static InteractionChainData toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 61;
+        var varBase = offset + 65;
         var varPos = 0;
         String v3 = null;
         if (hasHitDetail(mem, offset)) {
@@ -176,9 +187,10 @@ public class InteractionChainData {
             PacketIO.readUUID(mem, offset + 5),
             hasHitLocation(mem, offset) ? PacketIO.requireFinite(PacketIO.readVector3f(mem, offset + 21), "HitLocation") : null,
             v3,
-            hasBlockPosition(mem, offset) ? BlockPosition.toObject(mem, offset + 33) : null,
-            mem.get(PacketIO.PROTO_INT, offset + 45),
-            hasHitNormal(mem, offset) ? PacketIO.requireFinite(PacketIO.readVector3f(mem, offset + 49), "HitNormal") : null
+            mem.get(PacketIO.PROTO_INT, offset + 33),
+            hasBlockPosition(mem, offset) ? BlockPosition.toObject(mem, offset + 37) : null,
+            mem.get(PacketIO.PROTO_INT, offset + 49),
+            hasHitNormal(mem, offset) ? PacketIO.requireFinite(PacketIO.readVector3f(mem, offset + 53), "HitNormal") : null
         );
         if (cursor != null) cursor.position = varBase + varPos;
         return result;
@@ -199,18 +211,19 @@ public class InteractionChainData {
         } else {
             mem.asSlice(offset + 21, 12).fill((byte) 0); 
         }
+        mem.set(PacketIO.PROTO_INT, offset + 33, this.chunkGridNetworkId);
         if (this.blockPosition != null) {
-            this.blockPosition.serialize(mem, offset + 33);
+            this.blockPosition.serialize(mem, offset + 37);
         } else {
-            mem.asSlice(offset + 33, 12).fill((byte) 0); 
+            mem.asSlice(offset + 37, 12).fill((byte) 0); 
         }
-        mem.set(PacketIO.PROTO_INT, offset + 45, this.targetSlot);
+        mem.set(PacketIO.PROTO_INT, offset + 49, this.targetSlot);
         if (this.hitNormal != null) {
-            PacketIO.requireFinite(this.hitNormal, "HitNormal"); PacketIO.writeVector3f(mem, offset + 49, this.hitNormal);
+            PacketIO.requireFinite(this.hitNormal, "HitNormal"); PacketIO.writeVector3f(mem, offset + 53, this.hitNormal);
         } else {
-            mem.asSlice(offset + 49, 12).fill((byte) 0); 
+            mem.asSlice(offset + 53, 12).fill((byte) 0); 
         }
-        var varOffset = offset + 61;
+        var varOffset = offset + 65;
         if (this.hitDetail != null) {
             
             varOffset += PacketIO.writeVarString(mem, varOffset, this.hitDetail, 4096000);
@@ -219,7 +232,7 @@ public class InteractionChainData {
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 61;
+        int size = 65;
         if (hitDetail != null) size += PacketIO.stringSize(hitDetail);
 
         return size;
@@ -231,6 +244,7 @@ public class InteractionChainData {
         copy.proxyId = this.proxyId;
         copy.hitLocation = this.hitLocation;
         copy.hitDetail = this.hitDetail;
+        copy.chunkGridNetworkId = this.chunkGridNetworkId;
         copy.blockPosition = this.blockPosition != null ? this.blockPosition.clone() : null;
         copy.targetSlot = this.targetSlot;
         copy.hitNormal = this.hitNormal;
@@ -242,12 +256,12 @@ public class InteractionChainData {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof InteractionChainData other)) return false;
-        return this.entityId == other.entityId && java.util.Objects.equals(this.proxyId, other.proxyId) && java.util.Objects.equals(this.hitLocation, other.hitLocation) && java.util.Objects.equals(this.hitDetail, other.hitDetail) && java.util.Objects.equals(this.blockPosition, other.blockPosition) && this.targetSlot == other.targetSlot && java.util.Objects.equals(this.hitNormal, other.hitNormal);
+        return this.entityId == other.entityId && java.util.Objects.equals(this.proxyId, other.proxyId) && java.util.Objects.equals(this.hitLocation, other.hitLocation) && java.util.Objects.equals(this.hitDetail, other.hitDetail) && this.chunkGridNetworkId == other.chunkGridNetworkId && java.util.Objects.equals(this.blockPosition, other.blockPosition) && this.targetSlot == other.targetSlot && java.util.Objects.equals(this.hitNormal, other.hitNormal);
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(entityId, proxyId, hitLocation, hitDetail, blockPosition, targetSlot, hitNormal);
+        return java.util.Objects.hash(entityId, proxyId, hitLocation, hitDetail, chunkGridNetworkId, blockPosition, targetSlot, hitNormal);
     }
 
 }

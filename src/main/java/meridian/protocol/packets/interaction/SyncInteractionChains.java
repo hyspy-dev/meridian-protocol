@@ -68,7 +68,7 @@ public class SyncInteractionChains implements Packet, ToServerPacket, ToClientPa
         var len = (int) packed;
         if (len > 128) throw ProtocolException.arrayTooLong("Updates", len, 128);
         var lenOffset = (int) (packed >>> 32);
-        if (off + lenOffset + (long) len * 60 > mem.byteSize()) throw ProtocolException.bufferTooSmall("Updates", (int) java.lang.Math.min(off + lenOffset + (long) len * 60, Integer.MAX_VALUE), (int) mem.byteSize());
+        if (off + lenOffset + (long) len * 65 > mem.byteSize()) throw ProtocolException.bufferTooSmall("Updates", (int) java.lang.Math.min(off + lenOffset + (long) len * 65, Integer.MAX_VALUE), (int) mem.byteSize());
         off += lenOffset;
         var data = new SyncInteractionChain[len];
         for (var i = 0; i < len; i++) {
@@ -109,7 +109,7 @@ public class SyncInteractionChains implements Packet, ToServerPacket, ToClientPa
             var len = (int) packed;
             if (len > 128) throw ProtocolException.arrayTooLong("Updates", len, 128);
             var lenOffset = (int) (packed >>> 32);
-            if (off + lenOffset + (long) len * 60 > mem.byteSize()) throw ProtocolException.bufferTooSmall("Updates", (int) java.lang.Math.min(off + lenOffset + (long) len * 60, Integer.MAX_VALUE), (int) mem.byteSize());
+            if (off + lenOffset + (long) len * 65 > mem.byteSize()) throw ProtocolException.bufferTooSmall("Updates", (int) java.lang.Math.min(off + lenOffset + (long) len * 65, Integer.MAX_VALUE), (int) mem.byteSize());
             off += lenOffset;
             v0 = new SyncInteractionChain[len];
             for (var i = 0; i < len; i++) {

@@ -144,7 +144,9 @@ public class UpdateWorldMapSettings implements Packet, ToClientPacket {
     }
     
     public static float getDefaultScale(MemorySegment mem, int offset) {
-        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 1), "DefaultScale");
+        var value = PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 1), "DefaultScale");
+        if (value < 0.01 || value > 32768) throw ProtocolException.valueOutOfRange("DefaultScale", value, 0.01, 32768);
+        return value;
     }
     
     public static float getMinScale(MemorySegment mem) {
@@ -152,7 +154,9 @@ public class UpdateWorldMapSettings implements Packet, ToClientPacket {
     }
     
     public static float getMinScale(MemorySegment mem, int offset) {
-        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 5), "MinScale");
+        var value = PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 5), "MinScale");
+        if (value < 0.01 || value > 32768) throw ProtocolException.valueOutOfRange("MinScale", value, 0.01, 32768);
+        return value;
     }
     
     public static float getMaxScale(MemorySegment mem) {
@@ -160,7 +164,9 @@ public class UpdateWorldMapSettings implements Packet, ToClientPacket {
     }
     
     public static float getMaxScale(MemorySegment mem, int offset) {
-        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 9), "MaxScale");
+        var value = PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 9), "MaxScale");
+        if (value < 0.01 || value > 32768) throw ProtocolException.valueOutOfRange("MaxScale", value, 0.01, 32768);
+        return value;
     }
     
     
@@ -183,6 +189,14 @@ public class UpdateWorldMapSettings implements Packet, ToClientPacket {
     public static UpdateWorldMapSettings toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
+        float v7 = PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 1), "DefaultScale");
+        if (v7 < 0.01 || v7 > 32768) throw ProtocolException.valueOutOfRange("DefaultScale", v7, 0.01, 32768);
+        
+        float v8 = PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 5), "MinScale");
+        if (v8 < 0.01 || v8 > 32768) throw ProtocolException.valueOutOfRange("MinScale", v8, 0.01, 32768);
+        
+        float v9 = PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 9), "MaxScale");
+        if (v9 < 0.01 || v9 > 32768) throw ProtocolException.valueOutOfRange("MaxScale", v9, 0.01, 32768);
         var result = new UpdateWorldMapSettings(
             (mem.get(PacketIO.PROTO_BYTE, offset + 0) & 0x01) != 0,
             (mem.get(PacketIO.PROTO_BYTE, offset + 0) & 0x02) != 0,
@@ -191,9 +205,9 @@ public class UpdateWorldMapSettings implements Packet, ToClientPacket {
             (mem.get(PacketIO.PROTO_BYTE, offset + 0) & 0x10) != 0,
             (mem.get(PacketIO.PROTO_BYTE, offset + 0) & 0x20) != 0,
             (mem.get(PacketIO.PROTO_BYTE, offset + 0) & 0x40) != 0,
-            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 1), "DefaultScale"),
-            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 5), "MinScale"),
-            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 9), "MaxScale")
+            v7,
+            v8,
+            v9
         );
         if (cursor != null) cursor.position = offset + 13;
         return result;
@@ -210,9 +224,9 @@ public class UpdateWorldMapSettings implements Packet, ToClientPacket {
         if (this.allowCreatingMapMarkers) boolBits0_0 |= 0x20;
         if (this.allowRemovingOtherPlayersMarkers) boolBits0_0 |= 0x40;
         mem.set(PacketIO.PROTO_BYTE, offset + 0 + 0, boolBits0_0);
-        PacketIO.requireFinite(this.defaultScale, "DefaultScale"); mem.set(PacketIO.PROTO_FLOAT, offset + 1, this.defaultScale);
-        PacketIO.requireFinite(this.minScale, "MinScale"); mem.set(PacketIO.PROTO_FLOAT, offset + 5, this.minScale);
-        PacketIO.requireFinite(this.maxScale, "MaxScale"); mem.set(PacketIO.PROTO_FLOAT, offset + 9, this.maxScale);
+        if (this.defaultScale < 0.01 || this.defaultScale > 32768) throw ProtocolException.valueOutOfRange("DefaultScale", this.defaultScale, 0.01, 32768); PacketIO.requireFinite(this.defaultScale, "DefaultScale"); mem.set(PacketIO.PROTO_FLOAT, offset + 1, this.defaultScale);
+        if (this.minScale < 0.01 || this.minScale > 32768) throw ProtocolException.valueOutOfRange("MinScale", this.minScale, 0.01, 32768); PacketIO.requireFinite(this.minScale, "MinScale"); mem.set(PacketIO.PROTO_FLOAT, offset + 5, this.minScale);
+        if (this.maxScale < 0.01 || this.maxScale > 32768) throw ProtocolException.valueOutOfRange("MaxScale", this.maxScale, 0.01, 32768); PacketIO.requireFinite(this.maxScale, "MaxScale"); mem.set(PacketIO.PROTO_FLOAT, offset + 9, this.maxScale);
         
         
     

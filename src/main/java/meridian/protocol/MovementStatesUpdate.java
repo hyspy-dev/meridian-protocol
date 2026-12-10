@@ -13,10 +13,10 @@ import meridian.protocol.io.VarInt;
 
 public class MovementStatesUpdate extends ComponentUpdate {
     public static final int NULLABLE_BIT_FIELD_SIZE = 0;
-    public static final int FIXED_BLOCK_SIZE = 4;
+    public static final int FIXED_BLOCK_SIZE = 5;
     public static final int VARIABLE_FIELD_COUNT = 0;
-    public static final int VARIABLE_BLOCK_START = 4;
-    public static final int MAX_SIZE = 4;
+    public static final int VARIABLE_BLOCK_START = 5;
+    public static final int MAX_SIZE = 5;
 
     @Nonnull public MovementStates movementStates = new MovementStates();
 
@@ -37,7 +37,7 @@ public class MovementStatesUpdate extends ComponentUpdate {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("MovementStatesUpdate", offset, (int) mem.byteSize());
-        long needed = (long) offset + 4;
+        long needed = (long) offset + 5;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("MovementStatesUpdate", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -72,7 +72,7 @@ public class MovementStatesUpdate extends ComponentUpdate {
         var result = new MovementStatesUpdate(
             MovementStates.toObject(mem, offset + 0)
         );
-        if (cursor != null) cursor.position = offset + 4;
+        if (cursor != null) cursor.position = offset + 5;
         return result;
     }
     @Override
@@ -82,11 +82,11 @@ public class MovementStatesUpdate extends ComponentUpdate {
         
         
     
-       return 4;
+       return 5;
     }
     @Override
     public int computeSize() {
-        return 4;
+        return 5;
     }
 
     public MovementStatesUpdate clone() {

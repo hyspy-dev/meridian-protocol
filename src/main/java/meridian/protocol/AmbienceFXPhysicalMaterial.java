@@ -12,19 +12,19 @@ import meridian.protocol.io.VarInt;
 
 
 public class AmbienceFXPhysicalMaterial {
-    public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 13;
+    public static final int NULLABLE_BIT_FIELD_SIZE = 0;
+    public static final int FIXED_BLOCK_SIZE = 12;
     public static final int VARIABLE_FIELD_COUNT = 0;
-    public static final int VARIABLE_BLOCK_START = 13;
-    public static final int MAX_SIZE = 13;
+    public static final int VARIABLE_BLOCK_START = 12;
+    public static final int MAX_SIZE = 12;
 
     public int physicalMaterialIndex;
-    @Nullable public Rangef percent;
+    @Nonnull public Rangef percent = new Rangef();
 
     public AmbienceFXPhysicalMaterial() {
     }
 
-    public AmbienceFXPhysicalMaterial(int physicalMaterialIndex, @Nullable Rangef percent) {
+    public AmbienceFXPhysicalMaterial(int physicalMaterialIndex, @Nonnull Rangef percent) {
         this.physicalMaterialIndex = physicalMaterialIndex;
         this.percent = percent;
     }
@@ -40,7 +40,7 @@ public class AmbienceFXPhysicalMaterial {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("AmbienceFXPhysicalMaterial", offset, (int) mem.byteSize());
-        long needed = (long) offset + 13;
+        long needed = (long) offset + 12;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("AmbienceFXPhysicalMaterial", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -49,23 +49,18 @@ public class AmbienceFXPhysicalMaterial {
     }
     
     public static int getPhysicalMaterialIndex(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 1);
+        return mem.get(PacketIO.PROTO_INT, offset + 0);
     }
     
-    @Nullable
     public static Rangef getPercent(MemorySegment mem) {
         return getPercent(mem, 0);
     }
     
-    @Nullable
     public static Rangef getPercent(MemorySegment mem, int offset) {
-        return hasPercent(mem, offset) ? Rangef.toObject(mem, offset + 5): null;
+        return Rangef.toObject(mem, offset + 4);
     }
     
-    public static boolean hasPercent(MemorySegment mem, int offset) {
-        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x01) != 0;
-    }
+    
     
     
     
@@ -86,37 +81,29 @@ public class AmbienceFXPhysicalMaterial {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
         var result = new AmbienceFXPhysicalMaterial(
-            mem.get(PacketIO.PROTO_INT, offset + 1),
-            hasPercent(mem, offset) ? Rangef.toObject(mem, offset + 5) : null
+            mem.get(PacketIO.PROTO_INT, offset + 0),
+            Rangef.toObject(mem, offset + 4)
         );
-        if (cursor != null) cursor.position = offset + 13;
+        if (cursor != null) cursor.position = offset + 12;
         return result;
     }
     public int serialize(@Nonnull MemorySegment mem, int offset) {
-        byte nullBits;
-        nullBits = 0;
-        if (this.percent != null) nullBits |= 0x01;
-        mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
-        mem.set(PacketIO.PROTO_INT, offset + 1, this.physicalMaterialIndex);
-        if (this.percent != null) {
-            this.percent.serialize(mem, offset + 5);
-        } else {
-            mem.asSlice(offset + 5, 8).fill((byte) 0); 
-        }
+        mem.set(PacketIO.PROTO_INT, offset + 0, this.physicalMaterialIndex);
+        this.percent.serialize(mem, offset + 4);
         
         
     
-       return 13;
+       return 12;
     }
     public int computeSize() {
-        return 13;
+        return 12;
     }
 
     public AmbienceFXPhysicalMaterial clone() {
         AmbienceFXPhysicalMaterial copy = new AmbienceFXPhysicalMaterial();
         copy.physicalMaterialIndex = this.physicalMaterialIndex;
-        copy.percent = this.percent != null ? this.percent.clone() : null;
+        copy.percent = this.percent.clone();
         return copy;
     }
 

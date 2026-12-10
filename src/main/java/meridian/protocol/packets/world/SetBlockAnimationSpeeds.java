@@ -18,10 +18,10 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
     public static final int PACKET_ID = 253;
     public static final boolean IS_COMPRESSED = true;
     public static final int NULLABLE_BIT_FIELD_SIZE = 0;
-    public static final int FIXED_BLOCK_SIZE = 20;
+    public static final int FIXED_BLOCK_SIZE = 24;
     public static final int VARIABLE_FIELD_COUNT = 1;
-    public static final int VARIABLE_BLOCK_START = 20;
-    public static final int MAX_SIZE = 557081;
+    public static final int VARIABLE_BLOCK_START = 24;
+    public static final int MAX_SIZE = 557085;
 
     @Override
     public int getId() {
@@ -33,6 +33,7 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
         return NetworkChannel.Chunks;
     }
 
+    public int chunkGridNetworkId;
     public int x;
     public int y;
     public int z;
@@ -42,7 +43,8 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
     public SetBlockAnimationSpeeds() {
     }
 
-    public SetBlockAnimationSpeeds(int x, int y, int z, long revision, @Nonnull BlockAnimationEntry[] entries) {
+    public SetBlockAnimationSpeeds(int chunkGridNetworkId, int x, int y, int z, long revision, @Nonnull BlockAnimationEntry[] entries) {
+        this.chunkGridNetworkId = chunkGridNetworkId;
         this.x = x;
         this.y = y;
         this.z = z;
@@ -51,6 +53,7 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
     }
 
     public SetBlockAnimationSpeeds(@Nonnull SetBlockAnimationSpeeds other) {
+        this.chunkGridNetworkId = other.chunkGridNetworkId;
         this.x = other.x;
         this.y = other.y;
         this.z = other.z;
@@ -64,8 +67,16 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("SetBlockAnimationSpeeds", offset, (int) mem.byteSize());
-        long needed = (long) offset + 20;
+        long needed = (long) offset + 24;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("SetBlockAnimationSpeeds", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem) {
+        return getChunkGridNetworkId(mem, 0);
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem, int offset) {
+        return mem.get(PacketIO.PROTO_INT, offset + 0);
     }
     
     public static int getX(MemorySegment mem) {
@@ -73,7 +84,7 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
     }
     
     public static int getX(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 0);
+        return mem.get(PacketIO.PROTO_INT, offset + 4);
     }
     
     public static int getY(MemorySegment mem) {
@@ -81,7 +92,7 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
     }
     
     public static int getY(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 4);
+        return mem.get(PacketIO.PROTO_INT, offset + 8);
     }
     
     public static int getZ(MemorySegment mem) {
@@ -89,7 +100,7 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
     }
     
     public static int getZ(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 8);
+        return mem.get(PacketIO.PROTO_INT, offset + 12);
     }
     
     public static long getRevision(MemorySegment mem) {
@@ -97,7 +108,7 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
     }
     
     public static long getRevision(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_LONG, offset + 12);
+        return mem.get(PacketIO.PROTO_LONG, offset + 16);
     }
     
     public static BlockAnimationEntry[] getEntries(MemorySegment mem) {
@@ -105,7 +116,7 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
     }
     
     public static BlockAnimationEntry[] getEntries(MemorySegment mem, int offset) {
-        var off = offset + 20;
+        var off = offset + 24;
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("Entries");
         var len = (int) packed;
@@ -140,9 +151,9 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
     public static SetBlockAnimationSpeeds toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 20;
+        var varBase = offset + 24;
         var varPos = 0;
-        BlockAnimationEntry[] v4;
+        BlockAnimationEntry[] v5;
         {
             var off = varBase + varPos;
             var packed = VarInt.getWithLength(mem, off);
@@ -152,9 +163,9 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
             var lenOffset = (int) (packed >>> 32);
             if (off + lenOffset + (long) len * 17 > mem.byteSize()) throw ProtocolException.bufferTooSmall("Entries", (int) java.lang.Math.min(off + lenOffset + (long) len * 17, Integer.MAX_VALUE), (int) mem.byteSize());
             off += lenOffset;
-            v4 = new BlockAnimationEntry[len];
+            v5 = new BlockAnimationEntry[len];
             for (var i = 0; i < len; i++) {
-                v4[i] = BlockAnimationEntry.toObject(mem, off + i * 17);
+                v5[i] = BlockAnimationEntry.toObject(mem, off + i * 17);
             }
             varPos = off + len * 17 - varBase;
         }
@@ -162,8 +173,9 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
             mem.get(PacketIO.PROTO_INT, offset + 0),
             mem.get(PacketIO.PROTO_INT, offset + 4),
             mem.get(PacketIO.PROTO_INT, offset + 8),
-            mem.get(PacketIO.PROTO_LONG, offset + 12),
-            v4
+            mem.get(PacketIO.PROTO_INT, offset + 12),
+            mem.get(PacketIO.PROTO_LONG, offset + 16),
+            v5
         );
         if (cursor != null) cursor.position = varBase + varPos;
         return result;
@@ -171,11 +183,12 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
     @Override
     public int serialize(@Nonnull MemorySegment mem, int offset) {
         
-        mem.set(PacketIO.PROTO_INT, offset + 0, this.x);
-        mem.set(PacketIO.PROTO_INT, offset + 4, this.y);
-        mem.set(PacketIO.PROTO_INT, offset + 8, this.z);
-        mem.set(PacketIO.PROTO_LONG, offset + 12, this.revision);
-        var varOffset = offset + 20;
+        mem.set(PacketIO.PROTO_INT, offset + 0, this.chunkGridNetworkId);
+        mem.set(PacketIO.PROTO_INT, offset + 4, this.x);
+        mem.set(PacketIO.PROTO_INT, offset + 8, this.y);
+        mem.set(PacketIO.PROTO_INT, offset + 12, this.z);
+        mem.set(PacketIO.PROTO_LONG, offset + 16, this.revision);
+        var varOffset = offset + 24;
         if (entries.length > 32768) throw ProtocolException.arrayTooLong("Entries", entries.length, 32768);
         varOffset += VarInt.set(mem, varOffset, this.entries.length);
         
@@ -188,7 +201,7 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 20;
+        int size = 24;
         size += VarInt.size(entries.length) + entries.length * 17;
 
         return size;
@@ -196,6 +209,7 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
 
     public SetBlockAnimationSpeeds clone() {
         SetBlockAnimationSpeeds copy = new SetBlockAnimationSpeeds();
+        copy.chunkGridNetworkId = this.chunkGridNetworkId;
         copy.x = this.x;
         copy.y = this.y;
         copy.z = this.z;
@@ -209,12 +223,13 @@ public class SetBlockAnimationSpeeds implements Packet, ToClientPacket {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof SetBlockAnimationSpeeds other)) return false;
-        return this.x == other.x && this.y == other.y && this.z == other.z && this.revision == other.revision && java.util.Arrays.equals(this.entries, other.entries);
+        return this.chunkGridNetworkId == other.chunkGridNetworkId && this.x == other.x && this.y == other.y && this.z == other.z && this.revision == other.revision && java.util.Arrays.equals(this.entries, other.entries);
     }
 
     @Override
     public int hashCode() {
         int result = 1;
+        result = 31 * result + Integer.hashCode(chunkGridNetworkId);
         result = 31 * result + Integer.hashCode(x);
         result = 31 * result + Integer.hashCode(y);
         result = 31 * result + Integer.hashCode(z);

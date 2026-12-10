@@ -18,10 +18,10 @@ public class SetAbsentChunks implements Packet, ToClientPacket {
     public static final int PACKET_ID = 181;
     public static final boolean IS_COMPRESSED = true;
     public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 9;
+    public static final int FIXED_BLOCK_SIZE = 13;
     public static final int VARIABLE_FIELD_COUNT = 1;
-    public static final int VARIABLE_BLOCK_START = 9;
-    public static final int MAX_SIZE = 526;
+    public static final int VARIABLE_BLOCK_START = 13;
+    public static final int MAX_SIZE = 530;
 
     @Override
     public int getId() {
@@ -33,6 +33,7 @@ public class SetAbsentChunks implements Packet, ToClientPacket {
         return NetworkChannel.Chunks;
     }
 
+    public int chunkGridNetworkId;
     public int x;
     public int z;
     @Nullable public int[] ys;
@@ -40,13 +41,15 @@ public class SetAbsentChunks implements Packet, ToClientPacket {
     public SetAbsentChunks() {
     }
 
-    public SetAbsentChunks(int x, int z, @Nullable int[] ys) {
+    public SetAbsentChunks(int chunkGridNetworkId, int x, int z, @Nullable int[] ys) {
+        this.chunkGridNetworkId = chunkGridNetworkId;
         this.x = x;
         this.z = z;
         this.ys = ys;
     }
 
     public SetAbsentChunks(@Nonnull SetAbsentChunks other) {
+        this.chunkGridNetworkId = other.chunkGridNetworkId;
         this.x = other.x;
         this.z = other.z;
         this.ys = other.ys;
@@ -58,8 +61,16 @@ public class SetAbsentChunks implements Packet, ToClientPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("SetAbsentChunks", offset, (int) mem.byteSize());
-        long needed = (long) offset + 9;
+        long needed = (long) offset + 13;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("SetAbsentChunks", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem) {
+        return getChunkGridNetworkId(mem, 0);
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem, int offset) {
+        return mem.get(PacketIO.PROTO_INT, offset + 1);
     }
     
     public static int getX(MemorySegment mem) {
@@ -67,7 +78,7 @@ public class SetAbsentChunks implements Packet, ToClientPacket {
     }
     
     public static int getX(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 1);
+        return mem.get(PacketIO.PROTO_INT, offset + 5);
     }
     
     public static int getZ(MemorySegment mem) {
@@ -75,7 +86,7 @@ public class SetAbsentChunks implements Packet, ToClientPacket {
     }
     
     public static int getZ(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 5);
+        return mem.get(PacketIO.PROTO_INT, offset + 9);
     }
     
     @Nullable
@@ -86,7 +97,7 @@ public class SetAbsentChunks implements Packet, ToClientPacket {
     @Nullable
     public static int[] getYs(MemorySegment mem, int offset) {
         if (!hasYs(mem, offset)) return null;
-        var off = offset + 9;
+        var off = offset + 13;
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("Ys");
         var len = (int) packed;
@@ -122,9 +133,9 @@ public class SetAbsentChunks implements Packet, ToClientPacket {
     public static SetAbsentChunks toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 9;
+        var varBase = offset + 13;
         var varPos = 0;
-        int[] v2 = null;
+        int[] v3 = null;
         if (hasYs(mem, offset)) {
             var off = varBase + varPos;
             var packed = VarInt.getWithLength(mem, off);
@@ -134,14 +145,15 @@ public class SetAbsentChunks implements Packet, ToClientPacket {
             var lenOffset = (int) (packed >>> 32);
             if (off + lenOffset + (long) len * 4 > mem.byteSize()) throw ProtocolException.bufferTooSmall("Ys", (int) java.lang.Math.min(off + lenOffset + (long) len * 4, Integer.MAX_VALUE), (int) mem.byteSize());
             off += lenOffset;
-            v2 = new int[len];
-            MemorySegment.copy(mem, PacketIO.PROTO_INT, off, v2, 0, len);
+            v3 = new int[len];
+            MemorySegment.copy(mem, PacketIO.PROTO_INT, off, v3, 0, len);
             varPos = off + len * 4 - varBase;
         }
         var result = new SetAbsentChunks(
             mem.get(PacketIO.PROTO_INT, offset + 1),
             mem.get(PacketIO.PROTO_INT, offset + 5),
-            v2
+            mem.get(PacketIO.PROTO_INT, offset + 9),
+            v3
         );
         if (cursor != null) cursor.position = varBase + varPos;
         return result;
@@ -153,9 +165,10 @@ public class SetAbsentChunks implements Packet, ToClientPacket {
         if (this.ys != null) nullBits |= 0x01;
         mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
-        mem.set(PacketIO.PROTO_INT, offset + 1, this.x);
-        mem.set(PacketIO.PROTO_INT, offset + 5, this.z);
-        var varOffset = offset + 9;
+        mem.set(PacketIO.PROTO_INT, offset + 1, this.chunkGridNetworkId);
+        mem.set(PacketIO.PROTO_INT, offset + 5, this.x);
+        mem.set(PacketIO.PROTO_INT, offset + 9, this.z);
+        var varOffset = offset + 13;
         if (this.ys != null) {
             
             if (ys.length > 128) throw ProtocolException.arrayTooLong("Ys", ys.length, 128);
@@ -168,7 +181,7 @@ public class SetAbsentChunks implements Packet, ToClientPacket {
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 9;
+        int size = 13;
         if (ys != null) size += VarInt.size(ys.length) + ys.length * 4;
 
         return size;
@@ -176,6 +189,7 @@ public class SetAbsentChunks implements Packet, ToClientPacket {
 
     public SetAbsentChunks clone() {
         SetAbsentChunks copy = new SetAbsentChunks();
+        copy.chunkGridNetworkId = this.chunkGridNetworkId;
         copy.x = this.x;
         copy.z = this.z;
         copy.ys = this.ys != null ? java.util.Arrays.copyOf(this.ys, this.ys.length) : null;
@@ -187,12 +201,13 @@ public class SetAbsentChunks implements Packet, ToClientPacket {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof SetAbsentChunks other)) return false;
-        return this.x == other.x && this.z == other.z && java.util.Arrays.equals(this.ys, other.ys);
+        return this.chunkGridNetworkId == other.chunkGridNetworkId && this.x == other.x && this.z == other.z && java.util.Arrays.equals(this.ys, other.ys);
     }
 
     @Override
     public int hashCode() {
         int result = 1;
+        result = 31 * result + Integer.hashCode(chunkGridNetworkId);
         result = 31 * result + Integer.hashCode(x);
         result = 31 * result + Integer.hashCode(z);
         result = 31 * result + java.util.Arrays.hashCode(ys);

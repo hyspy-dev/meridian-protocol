@@ -17,10 +17,10 @@ import meridian.protocol.FormattedMessage;
 public class FailureReply implements Packet, ToServerPacket, ToClientPacket {
     public static final int PACKET_ID = 300;
     public static final boolean IS_COMPRESSED = false;
-    public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 5;
+    public static final int NULLABLE_BIT_FIELD_SIZE = 0;
+    public static final int FIXED_BLOCK_SIZE = 4;
     public static final int VARIABLE_FIELD_COUNT = 1;
-    public static final int VARIABLE_BLOCK_START = 5;
+    public static final int VARIABLE_BLOCK_START = 4;
     public static final int MAX_SIZE = 1677721600;
 
     @Override
@@ -34,12 +34,12 @@ public class FailureReply implements Packet, ToServerPacket, ToClientPacket {
     }
 
     public int token;
-    @Nullable public FormattedMessage message;
+    @Nonnull public FormattedMessage message = new FormattedMessage();
 
     public FailureReply() {
     }
 
-    public FailureReply(int token, @Nullable FormattedMessage message) {
+    public FailureReply(int token, @Nonnull FormattedMessage message) {
         this.token = token;
         this.message = message;
     }
@@ -55,7 +55,7 @@ public class FailureReply implements Packet, ToServerPacket, ToClientPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("FailureReply", offset, (int) mem.byteSize());
-        long needed = (long) offset + 5;
+        long needed = (long) offset + 4;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("FailureReply", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
@@ -64,23 +64,18 @@ public class FailureReply implements Packet, ToServerPacket, ToClientPacket {
     }
     
     public static int getToken(MemorySegment mem, int offset) {
-        return mem.get(PacketIO.PROTO_INT, offset + 1);
+        return mem.get(PacketIO.PROTO_INT, offset + 0);
     }
     
-    @Nullable
     public static FormattedMessage getMessage(MemorySegment mem) {
         return getMessage(mem, 0);
     }
     
-    @Nullable
     public static FormattedMessage getMessage(MemorySegment mem, int offset) {
-        return hasMessage(mem, offset) ? FormattedMessage.toObject(mem, offset + 5): null;
+        return FormattedMessage.toObject(mem, offset + 4);
     }
     
-    public static boolean hasMessage(MemorySegment mem, int offset) {
-        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x01) != 0;
-    }
+    
     
     
     
@@ -100,16 +95,16 @@ public class FailureReply implements Packet, ToServerPacket, ToClientPacket {
     public static FailureReply toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 5;
+        var varBase = offset + 4;
         var varPos = 0;
         var walkCursor = cursor != null ? cursor : new ReadCursor();
-        FormattedMessage v1 = null;
-        if (hasMessage(mem, offset)) {
+        FormattedMessage v1;
+        {
             v1 = FormattedMessage.toObject(mem, varBase + varPos, walkCursor);
             varPos = walkCursor.position - varBase;
         }
         var result = new FailureReply(
-            mem.get(PacketIO.PROTO_INT, offset + 1),
+            mem.get(PacketIO.PROTO_INT, offset + 0),
             v1
         );
         if (cursor != null) cursor.position = varBase + varPos;
@@ -117,23 +112,16 @@ public class FailureReply implements Packet, ToServerPacket, ToClientPacket {
     }
     @Override
     public int serialize(@Nonnull MemorySegment mem, int offset) {
-        byte nullBits;
-        nullBits = 0;
-        if (this.message != null) nullBits |= 0x01;
-        mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
-        mem.set(PacketIO.PROTO_INT, offset + 1, this.token);
-        var varOffset = offset + 5;
-        if (this.message != null) {
-            
-            varOffset += this.message.serialize(mem, varOffset);
-        }
+        mem.set(PacketIO.PROTO_INT, offset + 0, this.token);
+        var varOffset = offset + 4;
+        varOffset += this.message.serialize(mem, varOffset);
     
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 5;
-        if (message != null) size += message.computeSize();
+        int size = 4;
+        size += message.computeSize();
 
         return size;
     }
@@ -141,7 +129,7 @@ public class FailureReply implements Packet, ToServerPacket, ToClientPacket {
     public FailureReply clone() {
         FailureReply copy = new FailureReply();
         copy.token = this.token;
-        copy.message = this.message != null ? this.message.clone() : null;
+        copy.message = this.message.clone();
         return copy;
     }
 

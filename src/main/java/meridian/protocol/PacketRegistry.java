@@ -244,7 +244,7 @@ public final class PacketRegistry {
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
             56, "UpdateItemCategories", meridian.protocol.packets.assets.UpdateItemCategories.class,
-            2, 1677721600, true,
+            1, 1677721600, true,
             meridian.protocol.packets.assets.UpdateItemCategories::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
@@ -438,6 +438,11 @@ public final class PacketRegistry {
             meridian.protocol.packets.assets.UpdateAbilityKeywords::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
+            95, "UpdateInputActionConfigs", meridian.protocol.packets.assets.UpdateInputActionConfigs.class,
+            6, 1677721600, true,
+            meridian.protocol.packets.assets.UpdateInputActionConfigs::toObject);
+        register(
+            PacketDirection.ToClient, NetworkChannel.Default,
             100, "SetClientId", meridian.protocol.packets.player.SetClientId.class,
             4, 4, false,
             meridian.protocol.packets.player.SetClientId::toObject);
@@ -479,7 +484,7 @@ public final class PacketRegistry {
         register(
             PacketDirection.ToServer, NetworkChannel.Default,
             108, "ClientMovement", meridian.protocol.packets.player.ClientMovement.class,
-            117, 117, false,
+            119, 119, false,
             meridian.protocol.packets.player.ClientMovement::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
@@ -509,7 +514,7 @@ public final class PacketRegistry {
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
             114, "DisplayDebug", meridian.protocol.packets.player.DisplayDebug.class,
-            23, 32768041, false,
+            23, 32784434, false,
             meridian.protocol.packets.player.DisplayDebug::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
@@ -524,7 +529,7 @@ public final class PacketRegistry {
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             117, "UpdateBlockDamages", meridian.protocol.packets.world.UpdateBlockDamages.class,
-            12, 327697, false,
+            16, 327701, false,
             meridian.protocol.packets.world.UpdateBlockDamages::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
@@ -558,43 +563,58 @@ public final class PacketRegistry {
             meridian.protocol.packets.player.SelfGrantEntitlement::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
+            124, "AddBoundedChunkGrid", meridian.protocol.packets.world.AddBoundedChunkGrid.class,
+            23, 23, false,
+            meridian.protocol.packets.world.AddBoundedChunkGrid::toObject);
+        register(
+            PacketDirection.ToClient, NetworkChannel.Chunks,
+            125, "RemoveChunkGrid", meridian.protocol.packets.world.RemoveChunkGrid.class,
+            4, 4, false,
+            meridian.protocol.packets.world.RemoveChunkGrid::toObject);
+        register(
+            PacketDirection.ToServer, NetworkChannel.Default,
+            126, "ClientInputAction", meridian.protocol.packets.player.ClientInputAction.class,
+            1, 518, false,
+            meridian.protocol.packets.player.ClientInputAction::toObject);
+        register(
+            PacketDirection.ToClient, NetworkChannel.Chunks,
             131, "SetChunk", meridian.protocol.packets.world.SetChunk.class,
-            13, 12288040, true,
+            17, 12288044, true,
             meridian.protocol.packets.world.SetChunk::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             132, "SetChunkHeightmap", meridian.protocol.packets.world.SetChunkHeightmap.class,
-            4104, 4104, true,
+            4108, 4108, true,
             meridian.protocol.packets.world.SetChunkHeightmap::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             133, "SetChunkTintmap", meridian.protocol.packets.world.SetChunkTintmap.class,
-            8, 4096013, true,
+            12, 4096017, true,
             meridian.protocol.packets.world.SetChunkTintmap::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             134, "SetChunkEnvironments", meridian.protocol.packets.world.SetChunkEnvironments.class,
-            12, 196626, true,
+            16, 196630, true,
             meridian.protocol.packets.world.SetChunkEnvironments::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             135, "UnloadChunk", meridian.protocol.packets.world.UnloadChunk.class,
-            8, 8, false,
+            12, 12, false,
             meridian.protocol.packets.world.UnloadChunk::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             136, "SetFluids", meridian.protocol.packets.world.SetFluids.class,
-            13, 4096018, true,
+            17, 4096022, true,
             meridian.protocol.packets.world.SetFluids::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             137, "UnloadSection", meridian.protocol.packets.world.UnloadSection.class,
-            12, 12, false,
+            16, 16, false,
             meridian.protocol.packets.world.UnloadSection::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             138, "SetColumn", meridian.protocol.packets.world.SetColumn.class,
-            4104, 4100109, true,
+            4108, 4100113, true,
             meridian.protocol.packets.world.SetColumn::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
@@ -604,27 +624,27 @@ public final class PacketRegistry {
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             140, "ServerSetBlock", meridian.protocol.packets.world.ServerSetBlock.class,
-            19, 19, false,
+            23, 23, false,
             meridian.protocol.packets.world.ServerSetBlock::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             141, "ServerSetBlocks", meridian.protocol.packets.world.ServerSetBlocks.class,
-            12, 36864017, false,
+            16, 36864021, false,
             meridian.protocol.packets.world.ServerSetBlocks::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             142, "ServerSetFluid", meridian.protocol.packets.world.ServerSetFluid.class,
-            17, 17, false,
+            21, 21, false,
             meridian.protocol.packets.world.ServerSetFluid::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             143, "ServerSetFluids", meridian.protocol.packets.world.ServerSetFluids.class,
-            12, 28672017, false,
+            16, 28672021, false,
             meridian.protocol.packets.world.ServerSetFluids::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             144, "UpdateBlockDamage", meridian.protocol.packets.world.UpdateBlockDamage.class,
-            21, 21, false,
+            24, 24, false,
             meridian.protocol.packets.world.UpdateBlockDamage::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
@@ -634,7 +654,7 @@ public final class PacketRegistry {
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
             146, "UpdateTime", meridian.protocol.packets.world.UpdateTime.class,
-            13, 13, false,
+            12, 12, false,
             meridian.protocol.packets.world.UpdateTime::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
@@ -664,12 +684,12 @@ public final class PacketRegistry {
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
             152, "SpawnParticleSystem", meridian.protocol.packets.world.SpawnParticleSystem.class,
-            48, 16384053, false,
+            52, 16384057, false,
             meridian.protocol.packets.world.SpawnParticleSystem::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
             153, "SpawnBlockParticleSystem", meridian.protocol.packets.world.SpawnBlockParticleSystem.class,
-            30, 30, false,
+            34, 34, false,
             meridian.protocol.packets.world.SpawnBlockParticleSystem::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
@@ -679,7 +699,7 @@ public final class PacketRegistry {
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
             155, "PlaySoundEvent3D", meridian.protocol.packets.world.PlaySoundEvent3D.class,
-            38, 38, false,
+            42, 42, false,
             meridian.protocol.packets.world.PlaySoundEvent3D::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
@@ -729,7 +749,7 @@ public final class PacketRegistry {
         register(
             PacketDirection.ToServer, NetworkChannel.Default,
             166, "MountMovement", meridian.protocol.packets.entities.MountMovement.class,
-            40, 40, false,
+            41, 41, false,
             meridian.protocol.packets.entities.MountMovement::toObject);
         register(
             PacketDirection.ToServer, NetworkChannel.Default,
@@ -744,7 +764,7 @@ public final class PacketRegistry {
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             169, "SetBlockMusicEmitter", meridian.protocol.packets.world.SetBlockMusicEmitter.class,
-            50, 50, false,
+            54, 54, false,
             meridian.protocol.packets.world.SetBlockMusicEmitter::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
@@ -804,22 +824,22 @@ public final class PacketRegistry {
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             181, "SetAbsentChunks", meridian.protocol.packets.world.SetAbsentChunks.class,
-            9, 526, true,
+            13, 530, true,
             meridian.protocol.packets.world.SetAbsentChunks::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             182, "UnloadChunks", meridian.protocol.packets.world.UnloadChunks.class,
-            1, 81939, true,
+            5, 81943, true,
             meridian.protocol.packets.world.UnloadChunks::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             183, "ServerSetHeight", meridian.protocol.packets.world.ServerSetHeight.class,
-            12, 12, false,
+            16, 16, false,
             meridian.protocol.packets.world.ServerSetHeight::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             184, "ServerSetHeights", meridian.protocol.packets.world.ServerSetHeights.class,
-            8, 6157, false,
+            12, 6161, false,
             meridian.protocol.packets.world.ServerSetHeights::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
@@ -884,7 +904,7 @@ public final class PacketRegistry {
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
             210, "ServerMessage", meridian.protocol.packets.interface_.ServerMessage.class,
-            2, 1677721600, false,
+            1, 1677721600, false,
             meridian.protocol.packets.interface_.ServerMessage::toObject);
         register(
             PacketDirection.ToServer, NetworkChannel.Default,
@@ -974,7 +994,7 @@ public final class PacketRegistry {
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
             228, "UpdateKnownRecipes", meridian.protocol.packets.interface_.UpdateKnownRecipes.class,
-            1, 1677721600, false,
+            0, 1677721600, false,
             meridian.protocol.packets.interface_.UpdateKnownRecipes::toObject);
         register(
             PacketDirection.ToClient, NetworkChannel.Default,
@@ -1099,7 +1119,7 @@ public final class PacketRegistry {
         register(
             PacketDirection.ToClient, NetworkChannel.Chunks,
             253, "SetBlockAnimationSpeeds", meridian.protocol.packets.world.SetBlockAnimationSpeeds.class,
-            20, 557081, true,
+            24, 557085, true,
             meridian.protocol.packets.world.SetBlockAnimationSpeeds::toObject);
         register(
             PacketDirection.ToServer, NetworkChannel.Default,
@@ -1223,13 +1243,13 @@ public final class PacketRegistry {
             meridian.protocol.packets.interaction.MountNPC::toObject);
         register(
             PacketDirection.Both, NetworkChannel.Default,
-            294, "DismountNPC", meridian.protocol.packets.interaction.DismountNPC.class,
+            294, "Dismount", meridian.protocol.packets.interaction.Dismount.class,
             4, 4, false,
-            meridian.protocol.packets.interaction.DismountNPC::toObject);
+            meridian.protocol.packets.interaction.Dismount::toObject);
         register(
             PacketDirection.Both, NetworkChannel.Default,
             300, "FailureReply", meridian.protocol.packets.asseteditor.FailureReply.class,
-            5, 1677721600, false,
+            4, 1677721600, false,
             meridian.protocol.packets.asseteditor.FailureReply::toObject);
         register(
             PacketDirection.Both, NetworkChannel.Default,

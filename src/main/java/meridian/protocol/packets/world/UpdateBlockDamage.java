@@ -17,11 +17,11 @@ import meridian.protocol.BlockPosition;
 public class UpdateBlockDamage implements Packet, ToClientPacket {
     public static final int PACKET_ID = 144;
     public static final boolean IS_COMPRESSED = false;
-    public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 21;
+    public static final int NULLABLE_BIT_FIELD_SIZE = 0;
+    public static final int FIXED_BLOCK_SIZE = 24;
     public static final int VARIABLE_FIELD_COUNT = 0;
-    public static final int VARIABLE_BLOCK_START = 21;
-    public static final int MAX_SIZE = 21;
+    public static final int VARIABLE_BLOCK_START = 24;
+    public static final int MAX_SIZE = 24;
 
     @Override
     public int getId() {
@@ -33,20 +33,23 @@ public class UpdateBlockDamage implements Packet, ToClientPacket {
         return NetworkChannel.Chunks;
     }
 
-    @Nullable public BlockPosition blockPosition;
+    public int chunkGridNetworkId;
+    @Nonnull public BlockPosition blockPosition = new BlockPosition();
     public float damage;
     public float delta;
 
     public UpdateBlockDamage() {
     }
 
-    public UpdateBlockDamage(@Nullable BlockPosition blockPosition, float damage, float delta) {
+    public UpdateBlockDamage(int chunkGridNetworkId, @Nonnull BlockPosition blockPosition, float damage, float delta) {
+        this.chunkGridNetworkId = chunkGridNetworkId;
         this.blockPosition = blockPosition;
         this.damage = damage;
         this.delta = delta;
     }
 
     public UpdateBlockDamage(@Nonnull UpdateBlockDamage other) {
+        this.chunkGridNetworkId = other.chunkGridNetworkId;
         this.blockPosition = other.blockPosition;
         this.damage = other.damage;
         this.delta = other.delta;
@@ -58,18 +61,24 @@ public class UpdateBlockDamage implements Packet, ToClientPacket {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("UpdateBlockDamage", offset, (int) mem.byteSize());
-        long needed = (long) offset + 21;
+        long needed = (long) offset + 24;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("UpdateBlockDamage", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
-    @Nullable
+    public static int getChunkGridNetworkId(MemorySegment mem) {
+        return getChunkGridNetworkId(mem, 0);
+    }
+    
+    public static int getChunkGridNetworkId(MemorySegment mem, int offset) {
+        return mem.get(PacketIO.PROTO_INT, offset + 0);
+    }
+    
     public static BlockPosition getBlockPosition(MemorySegment mem) {
         return getBlockPosition(mem, 0);
     }
     
-    @Nullable
     public static BlockPosition getBlockPosition(MemorySegment mem, int offset) {
-        return hasBlockPosition(mem, offset) ? BlockPosition.toObject(mem, offset + 1): null;
+        return BlockPosition.toObject(mem, offset + 4);
     }
     
     public static float getDamage(MemorySegment mem) {
@@ -77,7 +86,7 @@ public class UpdateBlockDamage implements Packet, ToClientPacket {
     }
     
     public static float getDamage(MemorySegment mem, int offset) {
-        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 13), "Damage");
+        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 16), "Damage");
     }
     
     public static float getDelta(MemorySegment mem) {
@@ -85,13 +94,10 @@ public class UpdateBlockDamage implements Packet, ToClientPacket {
     }
     
     public static float getDelta(MemorySegment mem, int offset) {
-        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 17), "Delta");
+        return PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 20), "Delta");
     }
     
-    public static boolean hasBlockPosition(MemorySegment mem, int offset) {
-        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x01) != 0;
-    }
+    
     
     
     
@@ -112,39 +118,34 @@ public class UpdateBlockDamage implements Packet, ToClientPacket {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
         var result = new UpdateBlockDamage(
-            hasBlockPosition(mem, offset) ? BlockPosition.toObject(mem, offset + 1) : null,
-            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 13), "Damage"),
-            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 17), "Delta")
+            mem.get(PacketIO.PROTO_INT, offset + 0),
+            BlockPosition.toObject(mem, offset + 4),
+            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 16), "Damage"),
+            PacketIO.requireFinite(mem.get(PacketIO.PROTO_FLOAT, offset + 20), "Delta")
         );
-        if (cursor != null) cursor.position = offset + 21;
+        if (cursor != null) cursor.position = offset + 24;
         return result;
     }
     @Override
     public int serialize(@Nonnull MemorySegment mem, int offset) {
-        byte nullBits;
-        nullBits = 0;
-        if (this.blockPosition != null) nullBits |= 0x01;
-        mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
-        if (this.blockPosition != null) {
-            this.blockPosition.serialize(mem, offset + 1);
-        } else {
-            mem.asSlice(offset + 1, 12).fill((byte) 0); 
-        }
-        PacketIO.requireFinite(this.damage, "Damage"); mem.set(PacketIO.PROTO_FLOAT, offset + 13, this.damage);
-        PacketIO.requireFinite(this.delta, "Delta"); mem.set(PacketIO.PROTO_FLOAT, offset + 17, this.delta);
+        mem.set(PacketIO.PROTO_INT, offset + 0, this.chunkGridNetworkId);
+        this.blockPosition.serialize(mem, offset + 4);
+        PacketIO.requireFinite(this.damage, "Damage"); mem.set(PacketIO.PROTO_FLOAT, offset + 16, this.damage);
+        PacketIO.requireFinite(this.delta, "Delta"); mem.set(PacketIO.PROTO_FLOAT, offset + 20, this.delta);
         
         
     
-       return 21;
+       return 24;
     }
     public int computeSize() {
-        return 21;
+        return 24;
     }
 
     public UpdateBlockDamage clone() {
         UpdateBlockDamage copy = new UpdateBlockDamage();
-        copy.blockPosition = this.blockPosition != null ? this.blockPosition.clone() : null;
+        copy.chunkGridNetworkId = this.chunkGridNetworkId;
+        copy.blockPosition = this.blockPosition.clone();
         copy.damage = this.damage;
         copy.delta = this.delta;
         return copy;
@@ -155,12 +156,12 @@ public class UpdateBlockDamage implements Packet, ToClientPacket {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof UpdateBlockDamage other)) return false;
-        return java.util.Objects.equals(this.blockPosition, other.blockPosition) && this.damage == other.damage && this.delta == other.delta;
+        return this.chunkGridNetworkId == other.chunkGridNetworkId && java.util.Objects.equals(this.blockPosition, other.blockPosition) && this.damage == other.damage && this.delta == other.delta;
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(blockPosition, damage, delta);
+        return java.util.Objects.hash(chunkGridNetworkId, blockPosition, damage, delta);
     }
 
 }

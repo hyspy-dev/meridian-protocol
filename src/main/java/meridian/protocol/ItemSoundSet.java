@@ -12,19 +12,19 @@ import meridian.protocol.io.VarInt;
 import java.util.HashMap;
 
 public class ItemSoundSet {
-    public static final int NULLABLE_BIT_FIELD_SIZE = 1;
-    public static final int FIXED_BLOCK_SIZE = 1;
+    public static final int NULLABLE_BIT_FIELD_SIZE = 0;
+    public static final int FIXED_BLOCK_SIZE = 0;
     public static final int VARIABLE_FIELD_COUNT = 2;
-    public static final int VARIABLE_BLOCK_START = 9;
-    public static final int MAX_SIZE = 36864019;
+    public static final int VARIABLE_BLOCK_START = 8;
+    public static final int MAX_SIZE = 36864018;
 
-    @Nullable public String id;
-    @Nullable public java.util.Map<ItemSoundEvent, Integer> soundEventIndices;
+    @Nonnull public String id = "";
+    @Nonnull public java.util.Map<ItemSoundEvent, Integer> soundEventIndices = new java.util.HashMap<>();
 
     public ItemSoundSet() {
     }
 
-    public ItemSoundSet(@Nullable String id, @Nullable java.util.Map<ItemSoundEvent, Integer> soundEventIndices) {
+    public ItemSoundSet(@Nonnull String id, @Nonnull java.util.Map<ItemSoundEvent, Integer> soundEventIndices) {
         this.id = id;
         this.soundEventIndices = soundEventIndices;
     }
@@ -40,29 +40,24 @@ public class ItemSoundSet {
      */
     public static void requireBounds(MemorySegment mem, int offset) {
         if (offset < 0) throw ProtocolException.invalidOffset("ItemSoundSet", offset, (int) mem.byteSize());
-        long needed = (long) offset + 9;
+        long needed = (long) offset + 8;
         if (needed > mem.byteSize()) throw ProtocolException.bufferTooSmall("ItemSoundSet", (int) java.lang.Math.min(needed, Integer.MAX_VALUE), (int) mem.byteSize());
     }
     
-    @Nullable
     public static String getId(MemorySegment mem) {
         return getId(mem, 0);
     }
     
-    @Nullable
     public static String getId(MemorySegment mem, int offset) {
-        return hasId(mem, offset) ? PacketIO.readVarString("Id", mem, offset + getValidatedOffset(mem, offset, 1, 9, "Id"), 4096000): null;
+        return PacketIO.readVarString("Id", mem, offset + getValidatedOffset(mem, offset, 0, 8, "Id"), 4096000);
     }
     
-    @Nullable
     public static java.util.Map<ItemSoundEvent, Integer> getSoundEventIndices(MemorySegment mem) {
         return getSoundEventIndices(mem, 0);
     }
     
-    @Nullable
     public static java.util.Map<ItemSoundEvent, Integer> getSoundEventIndices(MemorySegment mem, int offset) {
-        if (!hasSoundEventIndices(mem, offset)) return null;
-        var off = offset + getValidatedOffset(mem, offset, 5, 9, "SoundEventIndices");
+        var off = offset + getValidatedOffset(mem, offset, 4, 8, "SoundEventIndices");
         var packed = VarInt.getWithLength(mem, off);
         if (packed == -1L) throw ProtocolException.invalidVarInt("SoundEventIndices");
         var len = (int) packed;
@@ -83,15 +78,7 @@ public class ItemSoundSet {
         return data;
     }
     
-    public static boolean hasId(MemorySegment mem, int offset) {
-        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x01) != 0;
-    }
     
-    public static boolean hasSoundEventIndices(MemorySegment mem, int offset) {
-        var b = mem.get(PacketIO.PROTO_BYTE, offset + 0);
-        return (b & 0x02) != 0;
-    }
     
     private static int getValidatedOffset(MemorySegment buffer, int base, int slotPosition, int varBlockStart, String fieldName) {
         int offset = buffer.get(PacketIO.PROTO_INT, base + slotPosition);
@@ -126,22 +113,20 @@ public class ItemSoundSet {
     public static ItemSoundSet toObject(MemorySegment mem, int offset, @Nullable ReadCursor cursor) {
         // Checking the whole fixed block up front lets the JIT elide the per-field bound checks.
         requireBounds(mem, offset);
-        var varBase = offset + 9;
+        var varBase = offset + 8;
         var varPos = 0;
-        String v0 = null;
-        if (hasId(mem, offset)) {
-            requireSlot(mem, offset + 1, varPos, "Id");
+        String v0;
+        requireSlot(mem, offset + 0, varPos, "Id");
+        {
             var off = varBase + varPos;
             var sp = VarInt.getWithLength(mem, off);
             v0 = PacketIO.readVarString("Id", mem, off, 0, 4096000, sp);
             varPos += (int) sp + (int) (sp >>> 32);
-        } else {
-            requireSlot(mem, offset + 1, -1, "Id");
         }
         
-        java.util.Map<ItemSoundEvent, Integer> v1 = null;
-        if (hasSoundEventIndices(mem, offset)) {
-            requireSlot(mem, offset + 5, varPos, "SoundEventIndices");
+        java.util.Map<ItemSoundEvent, Integer> v1;
+        requireSlot(mem, offset + 4, varPos, "SoundEventIndices");
+        {
             var off = varBase + varPos;
             var packed = VarInt.getWithLength(mem, off);
             if (packed == -1L) throw ProtocolException.invalidVarInt("SoundEventIndices");
@@ -161,8 +146,6 @@ public class ItemSoundSet {
                 }
             }
             varPos = off - varBase;
-        } else {
-            requireSlot(mem, offset + 5, -1, "SoundEventIndices");
         }
         var result = new ItemSoundSet(
             v0,
@@ -172,40 +155,27 @@ public class ItemSoundSet {
         return result;
     }
     public int serialize(@Nonnull MemorySegment mem, int offset) {
-        byte nullBits;
-        nullBits = 0;
-        if (this.id != null) nullBits |= 0x01;
-        if (this.soundEventIndices != null) nullBits |= 0x02;
-        mem.set(PacketIO.PROTO_BYTE, offset + 0, nullBits);
         
         
-        var varOffset = offset + 9;
-        if (this.id != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 1, varOffset - offset - 9);
-            varOffset += PacketIO.writeVarString(mem, varOffset, this.id, 4096000);
-        } else {
-            mem.set(PacketIO.PROTO_INT, offset + 1, -1);
-        }
-        if (this.soundEventIndices != null) {
-            mem.set(PacketIO.PROTO_INT, offset + 5, varOffset - offset - 9);
-            if (this.soundEventIndices.size() > 4096000) throw ProtocolException.dictionaryTooLarge("SoundEventIndices", soundEventIndices.size(), 4096000);
-            varOffset += VarInt.set(mem, varOffset, this.soundEventIndices.size());
-            for (var e : this.soundEventIndices.entrySet()) {
-                mem.set(PacketIO.PROTO_BYTE, varOffset, (byte) e.getKey().getValue());
-                varOffset += 1;
-                mem.set(PacketIO.PROTO_INT, varOffset, e.getValue());
-                varOffset += 4;
-            }
-        } else {
-            mem.set(PacketIO.PROTO_INT, offset + 5, -1);
+        var varOffset = offset + 8;
+        mem.set(PacketIO.PROTO_INT, offset + 0, varOffset - offset - 8);
+        varOffset += PacketIO.writeVarString(mem, varOffset, this.id, 4096000);
+        mem.set(PacketIO.PROTO_INT, offset + 4, varOffset - offset - 8);
+        if (this.soundEventIndices.size() > 4096000) throw ProtocolException.dictionaryTooLarge("SoundEventIndices", soundEventIndices.size(), 4096000);
+        varOffset += VarInt.set(mem, varOffset, this.soundEventIndices.size());
+        for (var e : this.soundEventIndices.entrySet()) {
+            mem.set(PacketIO.PROTO_BYTE, varOffset, (byte) e.getKey().getValue());
+            varOffset += 1;
+            mem.set(PacketIO.PROTO_INT, varOffset, e.getValue());
+            varOffset += 4;
         }
     
        return varOffset - offset;
     }
     public int computeSize() {
-        int size = 9;
-        if (id != null) size += PacketIO.stringSize(id);
-    if (soundEventIndices != null) size += VarInt.size(soundEventIndices.size()) + soundEventIndices.size() * (1 + 4);
+        int size = 8;
+        size += PacketIO.stringSize(id);
+    size += VarInt.size(soundEventIndices.size()) + soundEventIndices.size() * (1 + 4);
 
         return size;
     }
@@ -213,7 +183,7 @@ public class ItemSoundSet {
     public ItemSoundSet clone() {
         ItemSoundSet copy = new ItemSoundSet();
         copy.id = this.id;
-        copy.soundEventIndices = this.soundEventIndices != null ? new java.util.HashMap<>(this.soundEventIndices) : null;
+        copy.soundEventIndices = new java.util.HashMap<>(this.soundEventIndices);
         return copy;
     }
 

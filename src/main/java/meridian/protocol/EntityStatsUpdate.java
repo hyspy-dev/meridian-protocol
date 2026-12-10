@@ -64,8 +64,8 @@ public class EntityStatsUpdate extends ComponentUpdate {
                 var valueLen = (int) valuePacked;
                 var valueVarLen = (int) (valuePacked >>> 32);
                 if (valueLen > 4096000) throw ProtocolException.arrayTooLong("value", valueLen, 4096000);
-                if (off + valueVarLen + (long) valueLen * 21 > mem.byteSize())
-                    throw ProtocolException.bufferTooSmall("value", off + valueVarLen + valueLen * 21, (int) mem.byteSize());
+                if (off + valueVarLen + (long) valueLen * 1 > mem.byteSize())
+                    throw ProtocolException.bufferTooSmall("value", off + valueVarLen + valueLen * 1, (int) mem.byteSize());
                 off += valueVarLen;
                 var value = new EntityStatUpdate[valueLen];
                 for (var valueIdx = 0; valueIdx < valueLen; valueIdx++) {
@@ -121,8 +121,8 @@ public class EntityStatsUpdate extends ComponentUpdate {
                     var valueLen = (int) valuePacked;
                     var valueVarLen = (int) (valuePacked >>> 32);
                     if (valueLen > 4096000) throw ProtocolException.arrayTooLong("value", valueLen, 4096000);
-                    if (off + valueVarLen + (long) valueLen * 21 > mem.byteSize())
-                        throw ProtocolException.bufferTooSmall("value", off + valueVarLen + valueLen * 21, (int) mem.byteSize());
+                    if (off + valueVarLen + (long) valueLen * 1 > mem.byteSize())
+                        throw ProtocolException.bufferTooSmall("value", off + valueVarLen + valueLen * 1, (int) mem.byteSize());
                     off += valueVarLen;
                     var value = new EntityStatUpdate[valueLen];
                     for (var valueIdx = 0; valueIdx < valueLen; valueIdx++) {
@@ -153,7 +153,7 @@ public class EntityStatsUpdate extends ComponentUpdate {
             varOffset += 4;
             varOffset += VarInt.set(mem, varOffset, e.getValue().length);
             for (var arrItem : e.getValue()) {
-                varOffset += arrItem.serialize(mem, varOffset);
+                varOffset += arrItem.serializeWithTypeId(mem, varOffset);
             }
         }
     
@@ -163,7 +163,7 @@ public class EntityStatsUpdate extends ComponentUpdate {
     public int computeSize() {
         int size = 0;
         int entityStatUpdatesSize = 0;
-for (var kvp : entityStatUpdates.entrySet()) entityStatUpdatesSize += 4 + VarInt.size(kvp.getValue().length) + java.util.Arrays.stream(kvp.getValue()).mapToInt(inner -> inner.computeSize()).sum();
+for (var kvp : entityStatUpdates.entrySet()) entityStatUpdatesSize += 4 + VarInt.size(kvp.getValue().length) + java.util.Arrays.stream(kvp.getValue()).mapToInt(inner -> inner.computeSizeWithTypeId()).sum();
 size += VarInt.size(entityStatUpdates.size()) + entityStatUpdatesSize;
 
         return size;
@@ -173,7 +173,7 @@ size += VarInt.size(entityStatUpdates.size()) + entityStatUpdatesSize;
         EntityStatsUpdate copy = new EntityStatsUpdate();
         {
             java.util.Map<Integer, EntityStatUpdate[]> m = new java.util.HashMap<>();
-            for (var e : this.entityStatUpdates.entrySet()) { m.put(e.getKey(), java.util.Arrays.stream(e.getValue()).map(x -> x.clone()).toArray(EntityStatUpdate[]::new)); }
+            for (var e : this.entityStatUpdates.entrySet()) { m.put(e.getKey(), java.util.Arrays.copyOf(e.getValue(), e.getValue().length)); }
             copy.entityStatUpdates = m;
         }
         return copy;

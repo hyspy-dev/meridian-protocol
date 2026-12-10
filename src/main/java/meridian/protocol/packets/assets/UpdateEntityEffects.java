@@ -85,7 +85,7 @@ public class UpdateEntityEffects implements Packet, ToClientPacket {
         if (len > 4096000) throw ProtocolException.dictionaryTooLarge("EntityEffects", len, 4096000);
         
         off += (int) (packed >>> 32);
-        if (off + (long) len * 52 > mem.byteSize()) throw ProtocolException.bufferTooSmall("EntityEffects", (int) java.lang.Math.min(off + (long) len * 52, Integer.MAX_VALUE), (int) mem.byteSize());
+        if (off + (long) len * 60 > mem.byteSize()) throw ProtocolException.bufferTooSmall("EntityEffects", (int) java.lang.Math.min(off + (long) len * 60, Integer.MAX_VALUE), (int) mem.byteSize());
         java.util.Map<Integer, EntityEffect> data = new HashMap<>(len);
         for (var i = 0; i < len; i++) {
             var key = mem.get(PacketIO.PROTO_INT, off);
@@ -134,7 +134,7 @@ public class UpdateEntityEffects implements Packet, ToClientPacket {
             if (len > 4096000) throw ProtocolException.dictionaryTooLarge("EntityEffects", len, 4096000);
             
             off += (int) (packed >>> 32);
-            if (off + (long) len * 52 > mem.byteSize()) throw ProtocolException.bufferTooSmall("EntityEffects", (int) java.lang.Math.min(off + (long) len * 52, Integer.MAX_VALUE), (int) mem.byteSize());
+            if (off + (long) len * 60 > mem.byteSize()) throw ProtocolException.bufferTooSmall("EntityEffects", (int) java.lang.Math.min(off + (long) len * 60, Integer.MAX_VALUE), (int) mem.byteSize());
             v1 = new HashMap<>(len);
             for (var i = 0; i < len; i++) {
                 var key = mem.get(PacketIO.PROTO_INT, off);
